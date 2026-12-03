@@ -6,14 +6,14 @@ const ui = Object.fromEntries(['game','minimap','big-map','loading','error-panel
 let renderer, scene, camera, clock;
 
 function init() {
+  const openingThumbnail = $('opening-thumbnail');
   const intro = $('sony-intro');
+  setTimeout(() => openingThumbnail?.classList.add('done'), 1800);
   setTimeout(() => {
-    intro?.classList.add('done');
-  }, 3000);
-
-  setTimeout(() => {
-    intro?.remove();
-  }, 3400);
+    openingThumbnail?.remove();
+    setTimeout(() => intro?.classList.add('done'), 3000);
+    setTimeout(() => intro?.remove(), 3400);
+  }, 2200);
 
   renderer = new THREE.WebGLRenderer({ canvas: ui.game, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7));
@@ -220,22 +220,37 @@ function createHero(){
 function createActors(){
   // Companion at the opening story signal.
   const companion=makeHumanoid(true,1);companion.position.set(-50,0,68);companion.rotation.y=-.5;scene.add(companion);world.people.push({mesh:companion,kind:'companion',phase:Math.random()*7,home:companion.position.clone(),speed:0});game.partner=companion;
-  // A dense, varied crowd: civilians gather in sidewalk clusters, cross busy
-  // intersections, and keep a smaller presence throughout the city blocks.
+  // 1000 civilians: place on separated sidewalk/street-grid positions rather
+  // than crowding the center or clustering in random groups.
   let pedestrianCount=0;
-  for(let i=0;i<170;i++){
-    const x=(Math.random()-.5)*380,z=(Math.random()-.5)*380;
-    if(Math.abs(x%GRID)<ROAD/2+3||Math.abs(z%GRID)<ROAD/2+3||Math.abs(x-91)<38&&Math.abs(z+46)<49)continue;
-    const p=makeHumanoid(false,Math.random()>.5?1:0);p.scale.setScalar(.76+Math.random()*.24);p.position.set(x,0,z);scene.add(p);world.people.push({mesh:p,kind:'pedestrian',phase:Math.random()*10,home:p.position.clone(),speed:.4+Math.random()*.75,dir:Math.random()*6.28});pedestrianCount++;
-  }
-  for(let i=0;i<40;i++){
-    const cross=Math.floor((Math.random()*9)-4)*GRID;
-    const sidewalk=ROAD/2+4+(Math.random()-.5)*5;
-    const horizontal=i%2===0;
-    const x=horizontal?(Math.random()-.5)*380:cross+(Math.random()>.5?sidewalk:-sidewalk);
-    const z=horizontal?cross+(Math.random()>.5?sidewalk:-sidewalk):(Math.random()-.5)*380;
-    if(Math.abs(x-91)<38&&Math.abs(z+46)<49)continue;
-    const p=makeHumanoid(false,Math.random()>.5?1:0);p.scale.setScalar(.74+Math.random()*.26);p.position.set(x,0,z);p.rotation.y=horizontal?Math.PI/2:0;scene.add(p);world.people.push({mesh:p,kind:'pedestrian',phase:Math.random()*10,home:p.position.clone(),speed:.55+Math.random()*.85,dir:horizontal?Math.PI/2:0});pedestrianCount++;
+  const pedestrianHomes=[];
+  for(let i=0;i<1000;i++){
+    let x=0,z=0,vertical=false,horizontal=false,attempt=0;
+    do{
+      attempt++;
+      const cross=Math.floor((Math.random()*9)-4)*GRID;
+      const sidewalk=ROAD/2+4+(Math.random()-.5)*5;
+      vertical=Math.random()<.5;
+      horizontal=!vertical;
+      if(vertical){
+        x=cross+(Math.random()>.5?sidewalk:-sidewalk);
+        z=(Math.random()-.5)*380;
+      }else{
+        x=(Math.random()-.5)*380;
+        z=cross+(Math.random()>.5?sidewalk:-sidewalk);
+      }
+      const tooClose=pedestrianHomes.some(home=>Math.abs(home.x-x)<5&&Math.abs(home.z-z)<5);
+      if(!tooClose&&!((Math.abs(x-91)<38&&Math.abs(z+46)<49)||(Math.abs(x+50)<8&&Math.abs(z-68)<8)))break;
+    }while(attempt<40);
+    if(attempt>=40)continue;
+
+    const p=makeHumanoid(false,Math.random()>.5?1:0);
+    p.scale.setScalar(.74+Math.random()*.26);
+    p.position.set(x,0,z);
+    p.rotation.y=vertical?0:Math.PI/2;
+    scene.add(p);
+    world.people.push({mesh:p,kind:'pedestrian',phase:Math.random()*10,home:p.position.clone(),speed:.35+Math.random()*.9,dir:vertical?(Math.random()>.5?0:Math.PI):(Math.random()>.5?Math.PI/2:-Math.PI/2)});
+    pedestrianHomes.push({x,z});pedestrianCount++;
   }
   const carColors=[0x495c69,0xb7b5a7,0x793c35,0x2a343a,0x9b835d];
   for(let i=0;i<16;i++){
