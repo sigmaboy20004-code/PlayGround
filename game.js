@@ -216,10 +216,22 @@ function createHero(){
 function createActors(){
   // Companion at the opening story signal.
   const companion=makeHumanoid(false,1);companion.position.set(-50,0,68);companion.rotation.y=-.5;scene.add(companion);world.people.push({mesh:companion,kind:'companion',phase:Math.random()*7,home:companion.position.clone(),speed:0});
-  for(let i=0;i<34;i++){
+  // A dense, varied crowd: civilians gather in sidewalk clusters, cross busy
+  // intersections, and keep a smaller presence throughout the city blocks.
+  let pedestrianCount=0;
+  for(let i=0;i<170;i++){
     const x=(Math.random()-.5)*380,z=(Math.random()-.5)*380;
     if(Math.abs(x%GRID)<ROAD/2+3||Math.abs(z%GRID)<ROAD/2+3||Math.abs(x-91)<38&&Math.abs(z+46)<49)continue;
-    const p=makeHumanoid(false,Math.random()>.5?1:0);p.scale.setScalar(.78+Math.random()*.2);p.position.set(x,0,z);scene.add(p);world.people.push({mesh:p,kind:'pedestrian',phase:Math.random()*10,home:p.position.clone(),speed:.4+Math.random()*.55,dir:Math.random()*6.28});
+    const p=makeHumanoid(false,Math.random()>.5?1:0);p.scale.setScalar(.76+Math.random()*.24);p.position.set(x,0,z);scene.add(p);world.people.push({mesh:p,kind:'pedestrian',phase:Math.random()*10,home:p.position.clone(),speed:.4+Math.random()*.75,dir:Math.random()*6.28});pedestrianCount++;
+  }
+  for(let i=0;i<40;i++){
+    const cross=Math.floor((Math.random()*9)-4)*GRID;
+    const sidewalk=ROAD/2+4+(Math.random()-.5)*5;
+    const horizontal=i%2===0;
+    const x=horizontal?(Math.random()-.5)*380:cross+(Math.random()>.5?sidewalk:-sidewalk);
+    const z=horizontal?cross+(Math.random()>.5?sidewalk:-sidewalk):(Math.random()-.5)*380;
+    if(Math.abs(x-91)<38&&Math.abs(z+46)<49)continue;
+    const p=makeHumanoid(false,Math.random()>.5?1:0);p.scale.setScalar(.74+Math.random()*.26);p.position.set(x,0,z);p.rotation.y=horizontal?Math.PI/2:0;scene.add(p);world.people.push({mesh:p,kind:'pedestrian',phase:Math.random()*10,home:p.position.clone(),speed:.55+Math.random()*.85,dir:horizontal?Math.PI/2:0});pedestrianCount++;
   }
   const carColors=[0x495c69,0xb7b5a7,0x793c35,0x2a343a,0x9b835d];
   for(let i=0;i<16;i++){
@@ -321,7 +333,13 @@ function animateHero(dt,moving){const h=game.hero;h.userData.anim=(h.userData.an
 }
 function updateWorld(dt){
   game.time+=dt;game.marker.userData.glyph.rotation.y+=dt*1.1;game.marker.userData.glyph.position.y=17+Math.sin(game.time*2)*.5;
-  for(const p of world.people){if(p.kind==='companion'){p.mesh.rotation.y=Math.sin(game.time*.4)*.06;continue;}p.phase+=dt*p.speed*.22;p.mesh.position.x=p.home.x+Math.sin(p.phase)*1.8;p.mesh.position.z=p.home.z+Math.cos(p.phase)*1.8;p.mesh.rotation.y=p.phase;animateActor(p.mesh,game.time,p.speed);}
+  for(const p of world.people){if(p.kind==='companion'){p.mesh.rotation.y=Math.sin(game.time*.4)*.06;continue;}p.phase+=dt*p.speed*.22;
+    const spread=p.kind==='pedestrian'?2.8:1.8;
+    p.mesh.position.x=p.home.x+Math.sin(p.phase)*spread;
+    p.mesh.position.z=p.home.z+Math.cos(p.phase)*spread;
+    p.mesh.rotation.y=p.phase+(p.dir||0);
+    animateActor(p.mesh,game.time,p.speed);
+  }
   for(const c of world.cars){const d=c.userData.dir*c.userData.speed*dt;if(c.userData.vertical)c.position.z+=d;else c.position.x+=d;if(Math.abs(c.userData.vertical?c.position.z:c.position.x)>CITY-8)c.userData.dir*=-1;}
   for(const e of [...world.enemies]){if(!e||!e.mesh||!e.mesh.parent)continue;e.stun=Math.max(0,e.stun-dt);const to=game.hero.position.clone().sub(e.mesh.position);to.y=0;const dist=to.length();if(dist>2.5&&e.stun<=0){to.normalize();e.mesh.position.addScaledVector(to,dt*2.7);e.mesh.rotation.y=Math.atan2(to.x,to.z);}else if(dist<2.8&&e.stun<=0){e.attack-=dt;if(e.attack<=0){e.attack=1.8;game.health=Math.max(0,game.health-7);showToast('HIT TAKEN • DODGE TO AVOID');if(game.health<=0){game.health=72;game.hero.position.set(-5,0,0);game.velocity.set(0,0,0);showToast('RECOVERED • TRY ANOTHER APPROACH');}}}animateActor(e.mesh,game.time,1);}
   if(game.swinging&&game.anchor){ui['power-note'].textContent='SWING';game.webLine.visible=true;game.webLine.geometry.setFromPoints([game.hero.position.clone().add(new THREE.Vector3(0,2.1,0)),game.anchor]);}else game.webLine.visible=false;
