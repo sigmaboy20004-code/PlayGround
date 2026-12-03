@@ -98,12 +98,12 @@ function heroStyle(name){const h=heroByName(name)||heroes[0];return h}
 function startChapter(index){
   if(index>=unlocked&&!completed.includes(index)){showToast('Complete the previous chapter to unlock this mission.');return}
   selected=index;missionIndex=0;const chapter=chapters[index],chosen=unlockedHeroes.includes(activeHero)?activeHero:chapter.hero;
-  game={chapterIndex:index,hero:chosen,x:180,y:FLOOR-74,vx:0,vy:0,health:100,facing:1,grounded:true,attack:0,power:0,invulnerable:0,flash:0,enemies:[],allies:[],effects:[],elapsed:0,paused:false,won:false,enemyTimer:0,toastTimer:0};
+  game={chapterIndex:index,hero:chosen,x:180,y:FLOOR-74,vx:0,vy:0,health:100,facing:1,grounded:true,attack:0,power:0,invulnerable:0,flash:0,enemies:[],allies:[],effects:[],elapsed:0,suitUpTimer:index===0&&chosen==='Iron Man'?5.2:0,paused:false,won:false,enemyTimer:0,toastTimer:0};
   if(!unlockedHeroes.includes(chapter.hero)){game.hero=chapter.hero}
   $('detailScreen').classList.add('hidden');$('homeScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');$('winOverlay').classList.add('hidden');
   $('gameChapter').textContent=`${String(index+1).padStart(2,'0')} · ${chapter.title.toUpperCase()}`;$('threatLevel').textContent=String(missionIndex+1).padStart(2,'0');
   $('bossBanner').classList.add('hidden');$('teamLink').textContent=chapter.team?'LINKED':'SOLO';$('gameTip').textContent=chapter.team?'Allies provide covering fire. Switch operatives with TAB.':'Defeat enemies to secure the area.';
-  setGameHero(game.hero);setObjective();spawnWave();showMissionToast(chapter.missions[0][0]);lastFrame=performance.now();cancelAnimationFrame(frameId);frameId=requestAnimationFrame(loop);window.scrollTo(0,0);
+  setGameHero(game.hero);setObjective();spawnWave();if(game.suitUpTimer){$('missionToast').classList.remove('show')}else showMissionToast(chapter.missions[0][0]);lastFrame=performance.now();cancelAnimationFrame(frameId);frameId=requestAnimationFrame(loop);window.scrollTo(0,0);
 }
 function setGameHero(name){game.hero=name;const h=heroStyle(name);$('playerName').textContent=name.toUpperCase();$('abilityIcon').textContent=h.symbol;$('abilityType').textContent=({ 'Iron Man':'ARC BLAST','War Machine':'REPULSOR CANNON','Hulk':'THUNDER CLAP','Thor':'LIGHTNING STRIKE','Captain America':'SHIELD THROW','Black Widow':'WIDOW’S BITE','Winter Soldier':'METAL ARM','Star-Lord':'ELEMENT BLAST','Scarlet Witch':'CHAOS MAGIC','Ant-Man':'PÝM PULSE','Black Panther':'KINETIC SURGE','Doctor Strange':'MYSTIC BOLTS','Spider-Man':'WEB BURST','Captain Marvel':'PHOTON BLAST','Shang-Chi':'TEN RINGS','Thena':'COSMIC BLADE','America Chavez':'STAR PUNCH'})[name]||'POWER ATTACK';const fly=document.querySelector('[data-control="fly"]');if(fly)fly.classList.toggle('control-hidden',!['Iron Man','War Machine','Captain Marvel'].includes(name));renderTeamHud()}
 function renderTeamHud(){const chapter=chapters[game.chapterIndex],available=unlockedHeroes.filter(name=>name!==game.hero);const team=chapter.team?available.slice(0,3):[];$('teamHud').innerHTML=team.map(name=>`<span class="team-chip">${escapeHTML(name)}</span>`).join('')||`<span class="team-chip active">${escapeHTML(game.hero)}</span>`}
@@ -123,7 +123,7 @@ function hitEnemies(x,y,radius,damage,power=false){
   if(hit){game.enemies=game.enemies.filter(enemy=>!enemy.dead);if(!game.enemies.length)finishEncounter()}
 }
 function attack(power=false){if(!game||game.won)return;if(power){if(game.power>0)return;game.power=3.1;game.effects.push({x:game.x+35,y:game.y+40,life:.42,color:heroStyle(game.hero).color,radius:180});hitEnemies(game.x+game.facing*90,game.y+35,240,heroStyle(game.hero).name==='Hulk'?5:4,true)}else{if(game.attack>0)return;game.attack=.34;hitEnemies(game.x+game.facing*55,game.y+34,108,2,false)}}
-function finishEncounter(){if(!game||game.won)return;game.won=true;$('winOverlay').classList.remove('hidden');const final=missionIndex===chapters[game.chapterIndex].missions.length-1;$('winTitle').innerHTML=final?'CHAPTER COMPLETE':'OBJECTIVE SECURED <span class="objective-arrow" aria-label="Next objective">→</span>';$('winCopy').textContent=final?`${chapters[game.chapterIndex].title} is complete. Your alliance grows stronger.`:'Area secured. Prepare for the next field objective.';$('winProgress').textContent=`${String(missionIndex+1).padStart(2,'0')} / ${String(chapters[game.chapterIndex].missions.length).padStart(2,'0')}`;$('winContinue').innerHTML=final?'RETURN TO STORY <span class="win-arrow">→</span>':'NEXT OBJECTIVE <span class="win-arrow">→</span>';const skip=$('winSkip');if(skip)skip.classList.toggle('hidden',game.chapterIndex!==0||missionIndex!==0||game.chapterIndex>=chapters.length-1);if(final)completeChapter(game.chapterIndex)}
+function finishEncounter(){if(!game||game.won)return;game.won=true;$('winOverlay').classList.remove('hidden');const final=missionIndex===chapters[game.chapterIndex].missions.length-1;$('winTitle').innerHTML=final?'CHAPTER COMPLETE':'OBJECTIVE SECURED <button type="button" class="objective-arrow" aria-label="Skip to next objective" title="Skip to next objective">→</button>';$('winCopy').textContent=final?`${chapters[game.chapterIndex].title} is complete. Your alliance grows stronger.`:'Area secured. Prepare for the next field objective.';$('winProgress').textContent=`${String(missionIndex+1).padStart(2,'0')} / ${String(chapters[game.chapterIndex].missions.length).padStart(2,'0')}`;$('winContinue').innerHTML=final?'RETURN TO STORY <span class="win-arrow">→</span>':'NEXT OBJECTIVE <span class="win-arrow">→</span>';const skip=$('winSkip');if(skip)skip.classList.toggle('hidden',game.chapterIndex!==0||missionIndex!==0||game.chapterIndex>=chapters.length-1);if(final)completeChapter(game.chapterIndex)}
 function completeChapter(index){if(!completed.includes(index))completed.push(index);unlocked=Math.max(unlocked,Math.min(chapters.length,index+2));const recruit=chapters[index].recruit;if(recruit&&!unlockedHeroes.includes(recruit))unlockedHeroes.push(recruit);const nextHero=chapters[index+1]?.hero;if(nextHero&&!unlockedHeroes.includes(nextHero))unlockedHeroes.push(nextHero);saveProgress();renderHome()}
 function advanceEncounter(){if(!game)return;const chapter=chapters[game.chapterIndex];if(missionIndex>=chapter.missions.length-1){skipToNextChapter();return}missionIndex++;game.won=false;game.health=Math.min(100,game.health+14);game.enemies=[];$('winOverlay').classList.add('hidden');$('bossBanner').classList.add('hidden');setObjective();spawnWave();showMissionToast(chapter.missions[missionIndex][0]);updateHealth()}
 function skipToNextChapter(){if(!game)return;const current=game.chapterIndex;if(current!==0||missionIndex!==0||!game.won)return;const next=Math.min(current+1,chapters.length-1);completeChapter(current);stopGame();$('winOverlay').classList.add('hidden');if(next===current){showHome();showToast('All chapters complete.');return}startChapter(next);showToast(`Skipped to ${chapters[next].title}.`) }
@@ -134,7 +134,10 @@ function loop(timestamp){if(!game)return;const dt=Math.min(.034,Math.max(0,(time
 function updateGame(dt){
   const g=game;g.elapsed+=dt;g.attack=Math.max(0,g.attack-dt);g.power=Math.max(0,g.power-dt);g.invulnerable=Math.max(0,g.invulnerable-dt);g.flash=Math.max(0,g.flash-dt);g.toastTimer=Math.max(0,g.toastTimer-dt);if(g.toastTimer===0)$('missionToast').classList.remove('show');
   const left=keys.ArrowLeft||keys.KeyA||keys.touchLeft,right=keys.ArrowRight||keys.KeyD||keys.touchRight;
-  g.vx=(right?1:0)-(left?1:0);if(g.vx)g.facing=Math.sign(g.vx);g.x=clamp(g.x+g.vx*260*dt,35,1100);
+  g.vx=(right?1:0)-(left?1:0);if(g.vx)g.facing=Math.sign(g.vx);
+  if(g.suitUpTimer>0){g.suitUpTimer-=dt;g.vx=0;if(g.suitUpTimer<=0){g.suitUpTimer=0;showMissionToast(chapters[g.chapterIndex].missions[0][0])}}
+  g.x=clamp(g.x+g.vx*260*dt,35,1100);
+  if(g.suitUpTimer>0)return;
   if((keys.ArrowUp||keys.KeyW||keys.touchJump)&&g.grounded){g.vy=-500;g.grounded=false}
   const ironFlying=(g.hero==='Iron Man'||g.hero==='War Machine'||g.hero==='Captain Marvel')&&(keys.KeyF||keys.touchFly)&&g.elapsed>0;
   g.flying=ironFlying;
@@ -244,7 +247,15 @@ function drawGame(){
   }
   const hero=heroStyle(game.hero),hx=game.x,hy=game.y;c.save();if(game.facing<0){c.translate(hx+50,0);c.scale(-1,1);c.translate(-hx,0)}if(game.flash>0)c.globalAlpha=.5;
   c.fillStyle='#07090c66';c.beginPath();c.ellipse(hx+25,FLOOR+3,31,7,0,0,Math.PI*2);c.fill();
-  drawFighter(c,hero,game,hx,hy);
+  if(game.suitUpTimer>0&&game.hero==='Iron Man'){
+    const progress=clamp(1-game.suitUpTimer/5.2,0,1);c.save();c.translate(hx,hy);c.globalCompositeOperation='source-over';
+    c.strokeStyle='#88dbe4';c.fillStyle='#8dc4c9';c.lineWidth=3;c.globalAlpha=.85;
+    if(progress>.12){c.beginPath();c.moveTo(18,54);c.lineTo(16,68);c.lineTo(11,70);c.moveTo(32,54);c.lineTo(35,67);c.lineTo(41,69);c.stroke();}
+    if(progress>.25){c.fillStyle='#9aaab1';c.fillRect(8,26,34,32)}
+    if(progress>.42){c.fillStyle='#c8a85d';c.beginPath();c.arc(25,14,12,0,Math.PI*2);c.fill();c.fillStyle='#a9342f';c.fillRect(13,8,24,11)}
+    if(progress>.58){c.strokeStyle='#9aaab1';c.lineWidth=9;c.beginPath();c.moveTo(14,32);c.lineTo(7,43);c.lineTo(11,51);c.moveTo(36,33);c.lineTo(43,36);c.lineTo(50,34);c.stroke();}
+    c.restore();
+  }else drawFighter(c,hero,game,hx,hy);
   if(game.power>2.65){c.strokeStyle=hero.color;c.lineWidth=8;c.beginPath();c.arc(hx+25,hy+37,55,0,Math.PI*2);c.stroke()}c.restore();
   c.fillStyle='#c2ccd5';c.font='700 13px Arial';c.fillText(chapter.location.toUpperCase(),24,625);c.textAlign='right';c.fillText(game.hero.toUpperCase(),1174,625);c.textAlign='left';
 }
@@ -264,6 +275,7 @@ $('prevChapter').addEventListener('click',()=>openDetail(selected-1));$('nextCha
 $('exitGame').addEventListener('click',()=>{stopGame();$('gameScreen').classList.add('hidden');$('detailScreen').classList.remove('hidden');renderDetail()});
 $('winContinue').addEventListener('click',advanceEncounter);
 $('winSkip').addEventListener('click',skipToNextChapter);
+$('winTitle').addEventListener('click',event=>{const arrow=event.target.closest('.objective-arrow');if(arrow&&game&&!game.chapterIndex!==0&&missionIndex<chapters[game.chapterIndex].missions.length-1)advanceEncounter();});
 window.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyF','Tab'].includes(event.code))event.preventDefault();if(event.code==='Tab'&&!event.repeat){switchHero();return}if(event.code==='KeyJ'&&!event.repeat){attack(false);return}if(event.code==='KeyK'&&!event.repeat){attack(true);return}keys[event.code]=true});
 window.addEventListener('keyup',event=>{keys[event.code]=false});window.addEventListener('blur',()=>{keys={}});
 document.querySelectorAll('[data-control]').forEach(button=>{const control=button.dataset.control,map={left:'touchLeft',right:'touchRight',jump:'touchJump',fly:'touchFly',attack:'touchAttack',power:'touchPower'},key=map[control];button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture?.(event.pointerId);keys[key]=true;if(control==='attack'){attack(false);keys[key]=false}if(control==='power'){attack(true);keys[key]=false}});const release=()=>{keys[key]=false};button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release)});
