@@ -114,9 +114,13 @@ function makeHumanoid(isHero, heroIndex=0, enemy=false, bundleIndex=0){
   if(slim)group.scale.x=.82;
 
   const bundle=isHero?bundleIndex:0;
-  const suitColor=enemy?(Math.random()>.5?0x493c35:0x343b40):bundle===1?0x514b3d:bundle===2?0x07090c:bundle===3?0x9b8052:(heroIndex===1?0x090a0c:0x19365b);
-  const accent=enemy?0xa64a35:bundle===1?0x78623f:bundle===2?0x15191e:bundle===3?0xc2a36a:(heroIndex===1?0x090a0c:0xb33133);
-  const spiderRed=enemy?0xa64a35:bundle===1?0x937847:bundle===2?0xe5e4df:bundle===3?0xd4b982:0xa40d1b;
+  const civilian=!isHero&&!enemy;
+  const civilianPalette=[0x3d5667,0x786f58,0x7a4540,0x4f5e48,0x5d4c68,0x8a7a64,0x33474c,0x65584b];
+  const civilianColor=civilian?civilianPalette[Math.floor(Math.random()*civilianPalette.length)]:0x19365b;
+  const civilianAccent=civilian?0x5a4a3d:0x19365b;
+  const suitColor=enemy?(Math.random()>.5?0x493c35:0x343b40):civilian?civilianColor:bundle===1?0x514b3d:bundle===2?0x07090c:bundle===3?0x9b8052:(heroIndex===1?0x090a0c:0x19365b);
+  const accent=enemy?0xa64a35:civilian?civilianAccent:bundle===1?0x78623f:bundle===2?0x15191e:bundle===3?0xc2a36a:(heroIndex===1?0x090a0c:0xb33133);
+  const spiderRed=enemy?0xa64a35:civilian?civilianColor:bundle===1?0x937847:bundle===2?0xe5e4df:bundle===3?0xd4b982:0xa40d1b;
   const webColor=spider?(bundle===1?0x2a2922:bundle===2?0xe5e4df:bundle===3?0x866d46:(heroIndex===1?0x252629:0xf0f0eb)):0x7b6d62;
 
   // Torso: segmented under-suit, shaped chest and waist.
@@ -215,7 +219,7 @@ function createHero(){
 }
 function createActors(){
   // Companion at the opening story signal.
-  const companion=makeHumanoid(false,1);companion.position.set(-50,0,68);companion.rotation.y=-.5;scene.add(companion);world.people.push({mesh:companion,kind:'companion',phase:Math.random()*7,home:companion.position.clone(),speed:0});
+  const companion=makeHumanoid(true,1);companion.position.set(-50,0,68);companion.rotation.y=-.5;scene.add(companion);world.people.push({mesh:companion,kind:'companion',phase:Math.random()*7,home:companion.position.clone(),speed:0});game.partner=companion;
   // A dense, varied crowd: civilians gather in sidewalk clusters, cross busy
   // intersections, and keep a smaller presence throughout the city blocks.
   let pedestrianCount=0;
@@ -274,7 +278,22 @@ function special(){if(game.specialCooldown>0||game.focus<35)return;game.focus-=3
 function dodge(){if(game.dodgeTime>0||game.paused)return;game.dodgeTime=.42;const f=game.direction.clone();game.velocity.addScaledVector(f,12);game.velocity.y+=1.4;game.grounded=false;}
 function updateActiveHeroUI(){const h=heroes[game.heroIndex];ui['hero-name'].textContent=h.name;ui['hero-suit'].textContent=game.bundleIndex?bundles[game.bundleIndex-1].suit:h.suit;ui['character-avatar'].classList.toggle('miles',game.heroIndex===1);ui['character-avatar'].firstElementChild.textContent=h.initials;ui['power-label'].textContent=h.power;}
 function equipBundle(index){game.bundleIndex=index;const old=game.hero,position=old.position.clone(),rotation=old.rotation.y;scene.remove(old);game.hero=makeHumanoid(true,game.heroIndex,false,index);game.hero.position.copy(position);game.hero.rotation.y=rotation;scene.add(game.hero);updateActiveHeroUI();document.querySelectorAll('.bundle-card').forEach(button=>{const selected=Number(button.dataset.bundle)===index;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});showToast(index?`${bundles[index-1].name} EQUIPPED`:'DEFAULT SUIT EQUIPPED');}
-function switchHero(){game.heroIndex=1-game.heroIndex;const old=game.hero,position=old.position.clone(),rotation=old.rotation.y;scene.remove(old);game.hero=makeHumanoid(true,game.heroIndex,false,game.bundleIndex);game.hero.position.copy(position);game.hero.rotation.y=rotation;scene.add(game.hero);updateActiveHeroUI();const h=heroes[game.heroIndex];showToast(`${h.name} • SUIT UP`);}
+function switchHero(){
+  if(game.heroIndex===0){
+    const peter=game.hero, miles=game.partner;
+    const position=peter.position.clone(), rotation=peter.rotation.y;
+    peter.position.copy(miles.position);peter.rotation.y=miles.rotation.y;
+    game.hero=miles;game.partner=peter;
+    game.hero.position.copy(position);game.hero.rotation.y=rotation;
+  }else{
+    const miles=game.hero,peter=game.partner;
+    const position=miles.position.clone(),rotation=miles.rotation.y;
+    miles.position.copy(peter.position);miles.rotation.y=peter.rotation.y;
+    game.hero=peter;game.partner=miles;
+    game.hero.position.copy(position);game.hero.rotation.y=rotation;
+  }
+  game.heroIndex=1-game.heroIndex;updateActiveHeroUI();showToast(`${heroes[game.heroIndex].name} • SUIT UP`);
+}
 function interact(){const p=game.hero.position;if(game.objective===0&&p.distanceTo(new THREE.Vector3(-50,0,68))<8){dialogue(['Miles: You made it. The signal bounced off every tower between here and the park.','Peter: Then we start with the source. Keep your comms open.','Miles: Always. And hey — try not to swing through the food carts this time.']);return;}
   if(game.objective===2&&p.distanceTo(game.marker.position)<8){game.objective=3;setObjective(3);game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;dialogue(['Peter: Relay is secure. This signal is not from any city network.','Miles: Copy that. I will trace it from my end. Whatever it is, we will handle it together.'],'MILES & PETER');return;}
   if(p.distanceTo(game.marker.position)<10&&game.objective===1&&world.enemies.length===0)showToast('AREA CLEAR • KEEP LOOKING');else showToast('NOTHING TO INTERACT WITH HERE');}
@@ -333,7 +352,21 @@ function animateHero(dt,moving){const h=game.hero;h.userData.anim=(h.userData.an
 }
 function updateWorld(dt){
   game.time+=dt;game.marker.userData.glyph.rotation.y+=dt*1.1;game.marker.userData.glyph.position.y=17+Math.sin(game.time*2)*.5;
-  for(const p of world.people){if(p.kind==='companion'){p.mesh.rotation.y=Math.sin(game.time*.4)*.06;continue;}p.phase+=dt*p.speed*.22;
+  const partner=game.partner;
+  if(partner?.parent){
+    const sideOffset=new THREE.Vector3(Math.cos(game.hero.rotation.y)*2.4,0,-Math.sin(game.hero.rotation.y)*2.4);
+    const follow=game.hero.position.clone().add(sideOffset);
+    const gap=follow.distanceTo(partner.position);
+    if(gap>3){const to=follow.sub(partner.position).setY(0);if(to.length()>0){to.normalize();partner.position.addScaledVector(to,Math.min(gap-1.8,dt*7));partner.rotation.y=Math.atan2(to.x,to.z);animateActor(partner,game.time,1);}}
+    if(world.enemies.length){
+      let nearest=null,best=9;
+      for(const e of world.enemies){const d=e.mesh.position.distanceTo(partner.position);if(d<best){best=d;nearest=e;}}
+      if(nearest){partner.rotation.y=Math.atan2(nearest.mesh.position.x-partner.position.x,nearest.mesh.position.z-partner.position.z);partner.userData.attackTime=.12;if(!partner.userData.partnerCooldown||partner.userData.partnerCooldown<=0){partner.userData.partnerCooldown=1.05;damageEnemy(nearest,1);partner.userData.rightArm.rotation.x=-2.2;}}
+    }
+    if(partner.userData.partnerCooldown>0)partner.userData.partnerCooldown-=dt;
+    partner.userData.rightArm.rotation.x*=partner.userData.partnerCooldown>0?1:.9;
+  }
+  for(const p of world.people){if(p.kind==='companion'){continue;}p.phase+=dt*p.speed*.22;
     const spread=p.kind==='pedestrian'?2.8:1.8;
     p.mesh.position.x=p.home.x+Math.sin(p.phase)*spread;
     p.mesh.position.z=p.home.z+Math.cos(p.phase)*spread;
@@ -345,7 +378,21 @@ function updateWorld(dt){
   if(game.swinging&&game.anchor){ui['power-note'].textContent='SWING';game.webLine.visible=true;game.webLine.geometry.setFromPoints([game.hero.position.clone().add(new THREE.Vector3(0,2.1,0)),game.anchor]);}else game.webLine.visible=false;
   for(const item of world.pickups){if(item.active){item.mesh.rotation.y+=dt;item.mesh.position.y=1.2+Math.sin(game.time*2+item.index)*.2;if(item.mesh.position.distanceTo(game.hero.position)<2.5){item.active=false;item.mesh.visible=false;game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;game.focus=Math.min(100,game.focus+14);showToast('SIGNAL RELAY FOUND • +14 FOCUS');}}}
   if(game.objective===0)world.people.filter(p=>p.kind==='companion').forEach(p=>p.mesh.visible=true);
-  const d=game.hero.position.distanceTo(game.marker.position);ui.distance.textContent=Math.round(d);const proj=game.marker.position.clone().add(new THREE.Vector3(0,18,0)).project(camera);const visible=proj.z<1;ui['objective-marker'].style.left=((proj.x*.5+.5)*innerWidth)+'px';ui['objective-marker'].style.top=((-proj.y*.5+.5)*innerHeight)+'px';ui['objective-marker'].style.opacity=visible?'1':'0';
+  let target=game.marker.position, targetLabel='MEET MILES';
+  if(world.enemies.length){
+    let nearest=world.enemies[0],best=Infinity;
+    for(const enemy of world.enemies){const distance=enemy.mesh.position.distanceTo(game.hero.position);if(distance<best){best=distance;nearest=enemy;}}
+    target=nearest.mesh.position;targetLabel='CRIMINAL';
+  }else if(game.objective===1){targetLabel='AREA CLEAR';}else if(game.objective===2){targetLabel='FIND RELAY';}
+  const d=game.hero.position.distanceTo(target);ui.distance.textContent=Math.round(d);
+  const proj=target.clone().add(new THREE.Vector3(0,18,0)).project(camera);
+  let screenX=proj.x,screenY=proj.y;
+  if(proj.z>1){screenX=-screenX;screenY=-screenY;if(Math.abs(screenX)+Math.abs(screenY)<.01)screenY=-1;}
+  screenX=THREE.MathUtils.clamp((screenX*.5+.5)*innerWidth,48,innerWidth-48);
+  screenY=THREE.MathUtils.clamp((-screenY*.5+.5)*innerHeight,94,innerHeight-62);
+  ui['objective-marker'].style.left=screenX+'px';ui['objective-marker'].style.top=screenY+'px';ui['objective-marker'].style.opacity='1';
+  ui['objective-marker'].querySelector('.marker-label').textContent=targetLabel;
+  ui['objective-marker'].classList.toggle('criminal-marker',world.enemies.length>0);
   const near=game.hero.position.distanceTo(new THREE.Vector3(-50,0,68))<8&&game.objective===0||game.hero.position.distanceTo(game.marker.position)<8&&game.objective===2;ui['interaction-prompt'].classList.toggle('show',near);
   const block=Math.round(game.hero.position.x/GRID),district=game.hero.position.x>45&&game.hero.position.x<135?'CENTRAL PARK':Math.abs(game.hero.position.x+55)<48&&Math.abs(game.hero.position.z-70)<38?'TIMES SQUARE':Math.abs(game.hero.position.x)>155?'WATERFRONT':Math.abs(game.hero.position.z)>150?'UPPER MANHATTAN':Math.abs(block)<2?'MIDTOWN':'CHELSEA';ui.district.textContent=district;
   if(game.toastTimer>0){game.toastTimer-=dt;if(game.toastTimer<=0)ui.toast.classList.remove('show');}
