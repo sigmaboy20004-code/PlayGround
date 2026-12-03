@@ -38,7 +38,7 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null };
-const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -268,7 +268,7 @@ function damageEnemy(enemy,amount=1){if(enemy.stun>0)return;enemy.hp-=amount;ene
   if(game.combat&&world.enemies.length===0){game.combat=false;ui['combat-banner'].classList.remove('show');game.crimeCount++;$('crimes-stopped').textContent=game.crimeCount;ui['activity-name'].textContent='CITY PATROL';showToast('THREAT NEUTRALIZED • +120 XP');if(game.crimeStory){game.crimeStory=false;setTimeout(()=>setObjective(2),900);} }
 }
 function dialogue(lines,speaker='PETER'){game.dialogueLines=lines;game.dialogueIndex=0;ui.speaker.textContent=speaker;ui['dialogue-text'].textContent=lines[0];ui.dialogue.classList.add('visible');game.paused=true;}
-function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if(game.objective===0){setObjective(1);showToast('NEW OBJECTIVE • INVESTIGATE TIMES SQUARE');}return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];}
+function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if(game.objective===0){game.metMiles=true;setObjective(1);showToast('MILES JOINED YOU • NEW OBJECTIVE: INVESTIGATE TIMES SQUARE');}return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];}
 function nearestAnchor(){let best=null,bestD=88;const p=game.hero.position;for(const b of world.buildings){const x=THREE.MathUtils.clamp(p.x,b.x-b.w*.48,b.x+b.w*.48),z=THREE.MathUtils.clamp(p.z,b.z-b.d*.48,b.z+b.d*.48),pt=new THREE.Vector3(x,b.h+1,z),d=pt.distanceTo(p);if(d<bestD&&pt.y>p.y+2){best=pt;bestD=d;}}return best;}
 function beginSwing(){if(game.swinging)return;const anchor=nearestAnchor();if(!anchor){showToast('NO BUILDING IN WEB RANGE');return;}game.swinging=true;game.anchor=anchor;game.ropeLength=THREE.MathUtils.clamp(anchor.distanceTo(game.hero.position),15,31);game.grounded=false;game.velocity.y=Math.max(game.velocity.y,2);}
 function endSwing(){game.swinging=false;game.anchor=null;ui['power-note'].textContent='READY';}
@@ -279,6 +279,7 @@ function dodge(){if(game.dodgeTime>0||game.paused)return;game.dodgeTime=.42;cons
 function updateActiveHeroUI(){const h=heroes[game.heroIndex];ui['hero-name'].textContent=h.name;ui['hero-suit'].textContent=game.bundleIndex?bundles[game.bundleIndex-1].suit:h.suit;ui['character-avatar'].classList.toggle('miles',game.heroIndex===1);ui['character-avatar'].firstElementChild.textContent=h.initials;ui['power-label'].textContent=h.power;}
 function equipBundle(index){game.bundleIndex=index;const old=game.hero,position=old.position.clone(),rotation=old.rotation.y;scene.remove(old);game.hero=makeHumanoid(true,game.heroIndex,false,index);game.hero.position.copy(position);game.hero.rotation.y=rotation;scene.add(game.hero);updateActiveHeroUI();document.querySelectorAll('.bundle-card').forEach(button=>{const selected=Number(button.dataset.bundle)===index;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});showToast(index?`${bundles[index-1].name} EQUIPPED`:'DEFAULT SUIT EQUIPPED');}
 function switchHero(){
+  if(!game.metMiles){showToast('MEET MILES BEFORE YOU CAN SWITCH HEROES');return;}
   if(game.heroIndex===0){
     const peter=game.hero, miles=game.partner;
     const position=peter.position.clone(), rotation=peter.rotation.y;
@@ -353,7 +354,7 @@ function animateHero(dt,moving){const h=game.hero;h.userData.anim=(h.userData.an
 function updateWorld(dt){
   game.time+=dt;game.marker.userData.glyph.rotation.y+=dt*1.1;game.marker.userData.glyph.position.y=17+Math.sin(game.time*2)*.5;
   const partner=game.partner;
-  if(partner?.parent){
+  if(partner?.parent&&game.metMiles){
     const sideOffset=new THREE.Vector3(Math.cos(game.hero.rotation.y)*2.4,0,-Math.sin(game.hero.rotation.y)*2.4);
     const follow=game.hero.position.clone().add(sideOffset);
     const gap=follow.distanceTo(partner.position);
