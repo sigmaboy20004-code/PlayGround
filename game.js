@@ -92,9 +92,10 @@ function buildCity(){createCityTextureGround();}
 
 function makeHumanoid(isHero, heroIndex=0, enemy=false){
   const data=heroes[heroIndex]||heroes[0], group=new THREE.Group();
+  const slender=isHero;
+  if(slender) group.scale.x=.82;
   const suitColor=enemy?(Math.random()>.5?0x493c35:0x343b40):data.dark;
   const accent=enemy?0xa64a35:data.color;
-  const slender=isHero;
   const torso=new THREE.Mesh(new THREE.CapsuleGeometry(slender?.43:.53,.72,4,8),mat(suitColor,.58,.12));torso.position.y=1.46;group.add(torso);
   const chest=new THREE.Mesh(new THREE.SphereGeometry(slender?.41:.48,12,10),mat(accent,.55,.12));chest.scale.set(slender?.82:.93,.82,.58);chest.position.set(0,1.54,.04);group.add(chest);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.30,14,12),mat(isHero?0xd4b6a2:(enemy?0x81766d:0xc2a994)));head.scale.set(.82,1.05,.80);head.position.y=2.29;group.add(head);
@@ -187,8 +188,11 @@ function bindUI(){
   window.addEventListener('contextmenu',e=>e.preventDefault());
   document.querySelectorAll('.touch-actions button').forEach(button=>{const action=button.dataset.action;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);triggerAction(action,true);});button.addEventListener('pointerup',e=>{e.preventDefault();if(action==='web')triggerAction(action,false);});button.addEventListener('pointercancel',()=>{if(action==='web')triggerAction(action,false);});});
   const joy=$('joystick'),knob=$('joy-knob');let joyPointer=null;
-  joy.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joy.setPointerCapture(joyPointer);moveJoy(e);});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)moveJoy(e);});['pointerup','pointercancel'].forEach(ev=>joy.addEventListener(ev,()=>{joyPointer=null;game.joy.x=game.joy.y=0;knob.style.transform='translate(-50%,-50%)';}));
-  function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(35,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);game.joy.x=Math.cos(a)*len/35;game.joy.y=Math.sin(a)*len/35;knob.style.transform=`translate(calc(-50% + ${game.joy.x*30}px),calc(-50% + ${game.joy.y*30}px))`;}
+  joy.addEventListener('pointerdown',e=>{if(joyPointer!==null)return;e.preventDefault();joyPointer=e.pointerId;joy.setPointerCapture?.(joyPointer);moveJoy(e);});
+  window.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)moveJoy(e);},{passive:false});
+  function endJoy(e){if(e.pointerId!==joyPointer)return;joyPointer=null;game.joy.x=game.joy.y=0;knob.style.transform='translate(-50%,-50%)';}
+  window.addEventListener('pointerup',endJoy);window.addEventListener('pointercancel',endJoy);joy.addEventListener('lostpointercapture',endJoy);
+  function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(35,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);game.joy.x=Math.cos(a)*len/35;game.joy.y=-Math.sin(a)*len/35;knob.style.transform=`translate(calc(-50% + ${game.joy.x*30}px),calc(-50% - ${game.joy.y*30}px))`;}
 }
 function togglePause(){if(!game.started)return;if(ui.dialogue.classList.contains('visible'))return;game.paused=!game.paused;ui['pause-screen'].classList.toggle('hidden',!game.paused);updatePauseStats();}
 function openMap(){if(!game.started)return;game.mapWasPaused=game.paused;game.paused=true;ui['map-screen'].classList.remove('hidden');drawMap($('big-map'),true);}
