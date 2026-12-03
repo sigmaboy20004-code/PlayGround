@@ -105,7 +105,7 @@ function startChapter(index){
   $('bossBanner').classList.add('hidden');$('teamLink').textContent=chapter.team?'LINKED':'SOLO';$('gameTip').textContent=chapter.team?'Allies provide covering fire. Switch operatives with TAB.':'Defeat enemies to secure the area.';
   setGameHero(game.hero);setObjective();spawnWave();showMissionToast(chapter.missions[0][0]);lastFrame=performance.now();cancelAnimationFrame(frameId);frameId=requestAnimationFrame(loop);window.scrollTo(0,0);
 }
-function setGameHero(name){game.hero=name;const h=heroStyle(name);$('playerName').textContent=name.toUpperCase();$('abilityIcon').textContent=h.symbol;$('abilityType').textContent=({ 'Iron Man':'ARC BLAST','War Machine':'REPULSOR CANNON','Hulk':'THUNDER CLAP','Thor':'LIGHTNING STRIKE','Captain America':'SHIELD THROW','Black Widow':'WIDOW’S BITE','Winter Soldier':'METAL ARM','Star-Lord':'ELEMENT BLAST','Scarlet Witch':'CHAOS MAGIC','Ant-Man':'PÝM PULSE','Black Panther':'KINETIC SURGE','Doctor Strange':'MYSTIC BOLTS','Spider-Man':'WEB BURST','Captain Marvel':'PHOTON BLAST','Shang-Chi':'TEN RINGS','Thena':'COSMIC BLADE','America Chavez':'STAR PUNCH'})[name]||'POWER ATTACK';renderTeamHud()}
+function setGameHero(name){game.hero=name;const h=heroStyle(name);$('playerName').textContent=name.toUpperCase();$('abilityIcon').textContent=h.symbol;$('abilityType').textContent=({ 'Iron Man':'ARC BLAST','War Machine':'REPULSOR CANNON','Hulk':'THUNDER CLAP','Thor':'LIGHTNING STRIKE','Captain America':'SHIELD THROW','Black Widow':'WIDOW’S BITE','Winter Soldier':'METAL ARM','Star-Lord':'ELEMENT BLAST','Scarlet Witch':'CHAOS MAGIC','Ant-Man':'PÝM PULSE','Black Panther':'KINETIC SURGE','Doctor Strange':'MYSTIC BOLTS','Spider-Man':'WEB BURST','Captain Marvel':'PHOTON BLAST','Shang-Chi':'TEN RINGS','Thena':'COSMIC BLADE','America Chavez':'STAR PUNCH'})[name]||'POWER ATTACK';const fly=document.querySelector('[data-control="fly"]');if(fly)fly.classList.toggle('control-hidden',!['Iron Man','War Machine','Captain Marvel'].includes(name));renderTeamHud()}
 function renderTeamHud(){const chapter=chapters[game.chapterIndex],available=unlockedHeroes.filter(name=>name!==game.hero);const team=chapter.team?available.slice(0,3):[];$('teamHud').innerHTML=team.map(name=>`<span class="team-chip">${escapeHTML(name)}</span>`).join('')||`<span class="team-chip active">${escapeHTML(game.hero)}</span>`}
 function setObjective(){const objective=chapters[game.chapterIndex].missions[missionIndex];$('objectiveText').textContent=`${objective[0].toUpperCase()} · ${objective[1].toUpperCase()}`;$('threatLevel').textContent=String(missionIndex+1).padStart(2,'0')}
 function showMissionToast(text){$('toastText').textContent=text;$('missionToast').classList.add('show');game.toastTimer=1.8}
@@ -134,8 +134,8 @@ function updateGame(dt){
   const g=game;g.elapsed+=dt;g.attack=Math.max(0,g.attack-dt);g.power=Math.max(0,g.power-dt);g.invulnerable=Math.max(0,g.invulnerable-dt);g.flash=Math.max(0,g.flash-dt);g.toastTimer=Math.max(0,g.toastTimer-dt);if(g.toastTimer===0)$('missionToast').classList.remove('show');
   const left=keys.ArrowLeft||keys.KeyA||keys.touchLeft,right=keys.ArrowRight||keys.KeyD||keys.touchRight;
   g.vx=(right?1:0)-(left?1:0);if(g.vx)g.facing=Math.sign(g.vx);g.x=clamp(g.x+g.vx*260*dt,35,1100);
-  if((keys.ArrowUp||keys.KeyW||keys.Space||keys.touchJump)&&g.grounded){g.vy=-500;g.grounded=false}
-  const ironFlying=(g.hero==='Iron Man'||g.hero==='War Machine'||g.hero==='Captain Marvel')&&(keys.ArrowUp||keys.KeyW||keys.Space||keys.touchJump)&&g.elapsed>0;
+  if((keys.ArrowUp||keys.KeyW||keys.touchJump)&&g.grounded){g.vy=-500;g.grounded=false}
+  const ironFlying=(g.hero==='Iron Man'||g.hero==='War Machine'||g.hero==='Captain Marvel')&&(keys.KeyF||keys.touchFly)&&g.elapsed>0;
   g.flying=ironFlying;
   if(ironFlying){g.vy=Math.max(-230,g.vy-650*dt);g.grounded=false}else g.vy+=1250*dt;
   g.y+=g.vy*dt;if(g.y+74>=FLOOR){g.y=FLOOR-74;g.vy=0;g.grounded=true}
@@ -162,7 +162,13 @@ function drawFighter(c,hero,g,x,y){
   // Back arm, shoulder and torso.
   c.strokeStyle=armor;c.lineWidth=10;c.beginPath();c.moveTo(14,32);c.lineTo(7,43);c.lineTo(11,51);c.stroke();
   c.fillStyle=armor;c.beginPath();c.roundRect(8,25,34,32,8);c.fill();
-  c.fillStyle=gold;c.fillRect(10,38,4,11);c.fillRect(36,38,4,11);
+  if(iron){
+    c.fillStyle='#71191b';c.beginPath();c.moveTo(8,27);c.lineTo(15,23);c.lineTo(18,31);c.lineTo(14,38);c.closePath();c.fill();c.beginPath();c.moveTo(42,27);c.lineTo(35,23);c.lineTo(32,31);c.lineTo(36,38);c.closePath();c.fill();
+    c.fillStyle='#d44a3a';c.beginPath();c.moveTo(17,26);c.lineTo(25,22);c.lineTo(33,26);c.lineTo(36,39);c.lineTo(25,43);c.lineTo(14,39);c.closePath();c.fill();
+    c.fillStyle='#e8b95c';c.beginPath();c.moveTo(18,27);c.lineTo(25,24);c.lineTo(32,27);c.lineTo(29,34);c.lineTo(21,34);c.closePath();c.fill();
+  }else{
+    c.fillStyle=gold;c.fillRect(10,38,4,11);c.fillRect(36,38,4,11);
+  }
   if(iron||war||captain){
     c.fillStyle=gold;c.beginPath();c.moveTo(14,29);c.lineTo(25,34);c.lineTo(36,29);c.lineTo(33,39);c.lineTo(25,42);c.lineTo(17,39);c.closePath();c.fill();
     c.fillStyle=iron?'#bdf9ff':war?'#9ceaff':'#f2d579';c.shadowColor=c.fillStyle;c.shadowBlur=9;c.beginPath();c.arc(25,44,4.2,0,Math.PI*2);c.fill();c.shadowBlur=0;
@@ -172,12 +178,19 @@ function drawFighter(c,hero,g,x,y){
     if(name==='Captain America'){c.fillStyle='#eee';c.beginPath();c.arc(25,43,5,0,Math.PI*2);c.fill();c.fillStyle='#d84a46';c.fillRect(12,48,26,3)}
     if(name==='Spider-Man'){c.strokeStyle='#e7e7e7';c.lineWidth=1;c.beginPath();c.moveTo(25,34);c.lineTo(14,51);c.moveTo(25,34);c.lineTo(36,51);c.stroke()}
   }
-  // Helmet/head: Iron Man gets a recognizable red-and-gold faceplate, not a generic bare head.
+  // Helmet/head: movie-style Iron Man faceplate with segmented red/gold plating and tapered jaw.
   if(iron||war||captain){
-    c.fillStyle=armor;c.beginPath();c.roundRect(12,3,27,23,8);c.fill();
-    c.fillStyle=gold;c.beginPath();c.moveTo(16,8);c.lineTo(35,8);c.lineTo(33,19);c.lineTo(25,23);c.lineTo(17,19);c.closePath();c.fill();
-    c.fillStyle='#c9faff';c.shadowColor='#65eaff';c.shadowBlur=6;c.fillRect(17,12,6,2);c.fillRect(28,12,6,2);c.shadowBlur=0;
-    c.strokeStyle=armor;c.lineWidth=2;c.beginPath();c.moveTo(14,8);c.lineTo(19,5);c.moveTo(31,5);c.lineTo(37,8);c.stroke();
+    c.fillStyle=armor;c.beginPath();c.moveTo(13,8);c.quadraticCurveTo(16,1,25,0);c.quadraticCurveTo(34,1,38,8);c.lineTo(37,18);c.lineTo(32,24);c.lineTo(18,24);c.lineTo(13,18);c.closePath();c.fill();
+    if(iron){
+      c.fillStyle='#e4b85c';c.beginPath();c.moveTo(17,8);c.lineTo(34,8);c.lineTo(35,14);c.lineTo(31,19);c.lineTo(25,22);c.lineTo(19,19);c.lineTo(16,14);c.closePath();c.fill();
+      c.fillStyle='#a9342f';c.beginPath();c.moveTo(13,8);c.lineTo(18,6);c.lineTo(17,14);c.lineTo(19,19);c.lineTo(18,24);c.lineTo(13,18);c.closePath();c.fill();c.beginPath();c.moveTo(38,8);c.lineTo(33,6);c.lineTo(34,14);c.lineTo(31,19);c.lineTo(33,24);c.lineTo(38,18);c.closePath();c.fill();
+      c.fillStyle='#ffb21c';c.shadowColor='#ffdf73';c.shadowBlur=5;c.beginPath();c.arc(25,15,2.2,0,Math.PI*2);c.fill();c.shadowBlur=0;
+      c.fillStyle='#dffcff';c.shadowColor='#74efff';c.shadowBlur=7;c.fillRect(17,12,7,2.3);c.fillRect(27,12,7,2.3);c.shadowBlur=0;
+      c.strokeStyle='#7d1718';c.lineWidth=1;c.beginPath();c.moveTo(25,0);c.lineTo(25,8);c.moveTo(19,19);c.lineTo(25,20);c.lineTo(31,19);c.stroke();
+    }else{
+      c.fillStyle=gold;c.beginPath();c.moveTo(16,8);c.lineTo(35,8);c.lineTo(33,19);c.lineTo(25,23);c.lineTo(17,19);c.closePath();c.fill();
+      c.fillStyle='#c9faff';c.shadowColor='#65eaff';c.shadowBlur=6;c.fillRect(17,12,6,2);c.fillRect(28,12,6,2);c.shadowBlur=0;
+    }
   }else{
     c.fillStyle='#d9b795';c.beginPath();c.arc(25,14,12,0,Math.PI*2);c.fill();
     c.fillStyle=name==='Thor'?'#d8dfe8':'#171a20';c.beginPath();c.arc(25,11,12,Math.PI,Math.PI*2);c.fill();
@@ -230,8 +243,8 @@ $('backBtn').addEventListener('click',showHome);$('playChapterBtn').addEventList
 $('prevChapter').addEventListener('click',()=>openDetail(selected-1));$('nextChapter').addEventListener('click',()=>openDetail(Math.min(unlocked-1,selected+1)));
 $('exitGame').addEventListener('click',()=>{stopGame();$('gameScreen').classList.add('hidden');$('detailScreen').classList.remove('hidden');renderDetail()});
 $('winContinue').addEventListener('click',advanceEncounter);
-window.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space','Tab'].includes(event.code))event.preventDefault();if(event.code==='Tab'&&!event.repeat){switchHero();return}if(event.code==='KeyJ'&&!event.repeat){attack(false);return}if(event.code==='KeyK'&&!event.repeat){attack(true);return}keys[event.code]=true});
+window.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyF','Tab'].includes(event.code))event.preventDefault();if(event.code==='Tab'&&!event.repeat){switchHero();return}if(event.code==='KeyJ'&&!event.repeat){attack(false);return}if(event.code==='KeyK'&&!event.repeat){attack(true);return}keys[event.code]=true});
 window.addEventListener('keyup',event=>{keys[event.code]=false});window.addEventListener('blur',()=>{keys={}});
-document.querySelectorAll('[data-control]').forEach(button=>{const control=button.dataset.control,map={left:'touchLeft',right:'touchRight',jump:'touchJump',attack:'touchAttack',power:'touchPower'},key=map[control];button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture?.(event.pointerId);keys[key]=true;if(control==='attack'){attack(false);keys[key]=false}if(control==='power'){attack(true);keys[key]=false}});const release=()=>{keys[key]=false};button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release)});
+document.querySelectorAll('[data-control]').forEach(button=>{const control=button.dataset.control,map={left:'touchLeft',right:'touchRight',jump:'touchJump',fly:'touchFly',attack:'touchAttack',power:'touchPower'},key=map[control];button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture?.(event.pointerId);keys[key]=true;if(control==='attack'){attack(false);keys[key]=false}if(control==='power'){attack(true);keys[key]=false}});const release=()=>{keys[key]=false};button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release)});
 window.addEventListener('resize',()=>{if(game)drawGame()});
 renderHome();
