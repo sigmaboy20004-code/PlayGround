@@ -26,8 +26,8 @@ A browser-playable third-person superhero action prototype. Open `index.html` in
 - **WASD** move · **Shift** sprint · **Mouse right-drag** rotate camera
 - **Space** jump; while airborne, press again to deploy web wings
 - **E** attach/release web swing · **Click / J** attack · **Q** web gadget · **R** special ability
-- **X** switch between Peter and Miles · **F** start missions/talk/interact
-- **M** map · **Esc** pause · Suit selection and upgrades from the HUD
+- **X** switch between Peter and Miles · **F** start missions/talk/interact · **C** dodge
+- **V** alternate a 360 spin and backflip · **M** map · **Esc** pause · Suit selection and upgrades from the HUD
 - Use **SOUND ON/OFF** in the top-right for generated city ambience and gameplay sound effects (sound starts after a user gesture)
 - Touch controls appear on smaller screens
 
