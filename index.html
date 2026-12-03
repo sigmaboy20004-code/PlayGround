@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07141b" />
+  <title>FULL COURT — 1v1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game-canvas"></canvas>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">FC</span><span>FULL<span class="brand-thin">COURT</span></span></div>
+      <div class="match-pill"><span class="live-dot"></span> STREET RUN <i>·</i> 1V1</div>
+      <button id="sound-toggle" class="sound-toggle" aria-label="Toggle sound"><span class="sound-icon">♫</span><span>SOUND ON</span></button>
+    </header>
+    <section class="scoreboard" aria-label="Scoreboard">
+      <div class="team-score user-score"><div class="score-label"><span class="team-dot user-dot"></span> YOU <small>HOME</small></div><div id="player-score" class="score-number">00</div></div>
+      <div class="score-center"><div id="clock" class="clock">01:30</div><div class="period">FIRST TO 11</div></div>
+      <div class="team-score bot-score"><div class="score-label"><span class="team-dot bot-dot"></span> ACE <small>AWAY</small></div><div id="bot-score" class="score-number">00</div></div>
+    </section>
+    <div class="shot-clock"><span>SHOT</span><b id="shot-clock">24</b></div>
+    <div class="court-tag"><span class="court-line"></span> RIVERFRONT PARK <span class="court-sub">BROOKLYN, NY</span></div>
+    <div id="crosshair" class="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="toast" class="toast"></div>
+    <div class="bottom-hud">
+      <div class="player-chip"><div class="avatar">Y</div><div><b>ROOKIE</b><span id="player-state">READY TO SHOOT</span></div><div class="stamina"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="aim-hint"><span class="aim-dot"></span><span id="aim-copy">AIM FOR THE RIM</span></div>
+      <div class="power-wrap" id="power-wrap"><div class="power-heading"><span>SHOT POWER</span><b id="power-value">0%</b></div><div class="power-track"><div id="power-fill"></div><span class="sweetspot"></span></div><div class="power-foot"><span>RELEASE IN THE GREEN</span><span>↑</span></div></div>
+    </div>
+    <div class="desktop-controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><kbd>SHIFT</kbd><span>SPRINT</span><kbd>CLICK</kbd><span>HOLD & RELEASE TO SHOOT</span><kbd>F</kbd><span>STEAL</span></div>
+    <div class="mobile-controls" aria-hidden="true"><div class="stick-zone"><div id="stick" class="stick"><i></i></div></div><button id="mobile-shoot" class="mobile-shoot">SHOOT <span>↗</span></button><button id="mobile-steal" class="mobile-steal">STEAL</button></div>
+    <section id="start-screen" class="modal-screen">
+      <div class="modal-card intro-card">
+        <div class="eyebrow"><span class="eyebrow-line"></span> NO REF. NO MERCY.</div>
+        <h1>OWN THE<br><em>COURT.</em></h1>
+        <p>One hoop. One defender. Make every possession count.</p>
+        <div class="intro-stats"><div><b>01<span>V</span>01</b><small>HEAD TO HEAD</small></div><div><b>11</b><small>POINTS TO WIN</small></div><div><b>90<span> SEC</span></b><small>RUN THE CLOCK</small></div></div>
+        <button id="start-button" class="primary-button">STEP ONTO THE COURT <span>↗</span></button>
+        <div class="start-note">MOUSE TO LOOK <span>·</span> HOLD LEFT CLICK TO CHARGE <span>·</span> RELEASE TO SHOOT</div>
+      </div>
+      <div class="modal-side-note">01 / THE GAME IS YOURS</div>
+    </section>
+    <section id="pause-screen" class="modal-screen hidden">
+      <div class="modal-card pause-card"><div class="eyebrow"><span class="eyebrow-line"></span> TAKE A BREATHER</div><h2>PAUSED<span>.</span></h2><p>Catch your breath. The court will be waiting.</p><button id="resume-button" class="primary-button">BACK TO THE RUN <span>↗</span></button><div class="start-note">PRESS <kbd>ESC</kbd> TO RESUME</div></div>
+    </section>
+    <section id="end-screen" class="modal-screen hidden">
+      <div class="modal-card pause-card"><div class="eyebrow"><span class="eyebrow-line"></span> FINAL BUZZER</div><h2 id="end-title">W GAME<span>.</span></h2><p id="end-copy">The court belongs to you.</p><button id="rematch-button" class="primary-button">RUN IT BACK <span>↗</span></button></div>
+    </section>
+    <div id="lock-hint" class="lock-hint hidden">CLICK TO RETURN TO THE GAME</div>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
