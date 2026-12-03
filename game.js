@@ -6,6 +6,15 @@ const ui = Object.fromEntries(['game','minimap','big-map','loading','error-panel
 let renderer, scene, camera, clock;
 
 function init() {
+  const intro = $('sony-intro');
+  setTimeout(() => {
+    intro?.classList.add('done');
+  }, 3000);
+
+  setTimeout(() => {
+    intro?.remove();
+  }, 3400);
+
   renderer = new THREE.WebGLRenderer({ canvas: ui.game, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7));
   renderer.setSize(innerWidth, innerHeight);
@@ -18,11 +27,14 @@ function init() {
   scene.fog = new THREE.Fog(0x9ab3bb, 125, 390);
   camera = new THREE.PerspectiveCamera(57, innerWidth / innerHeight, .1, 600);
   clock = new THREE.Clock();
-  createLighting(); buildCity(); createHero(); createActors(); createPickups(); bindUI(); resize();
-  camera.position.set(-5,9,21);camera.lookAt(-5,8,0);setObjective(0);
-  ui.loading.classList.add('done');
-  window.addEventListener('resize', resize);
-  requestAnimationFrame(loop);
+
+  setTimeout(() => {
+    createLighting(); buildCity(); createHero(); createActors(); createPickups(); bindUI(); resize();
+    camera.position.set(-5,9,21);camera.lookAt(-5,8,0);setObjective(0);
+    ui.loading.classList.add('done');
+    window.addEventListener('resize', resize);
+    requestAnimationFrame(loop);
+  }, 3000);
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null };
