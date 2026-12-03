@@ -48,7 +48,16 @@ function loop(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;update(dt);r
 function interactLockFn(){if(performance.now()<interactLock)return;interactLock=performance.now()+220;rawInteract()}
 // Wire action buttons and interaction; rate-limit repeated taps on touch displays.
 const rawInteract=interact;interact=interactLockFn; // keyboard closure resolves the updated binding
+// Guarantee a playable opening position on a road, away from buildings.
+// The theatre route starts near the eastern main street grid.
+player.x=20.5;
+player.y=23.5;
+for(const s of sites){if(s.type==='mission'){s.x=20.5;s.y=23.5;break}}
+// Draw a high-contrast street beacon beneath Batman while the title overlay is open.
+const originalRender=render;
+render=function(){originalRender();const p=project(player.x,player.y);ctx.save();ctx.globalAlpha=.95;ctx.strokeStyle='#74d8e8';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y+5,20,8,0,0,Math.PI*2);ctx.stroke();ctx.restore()};
 // Ensure a fresh case file view reflects progress; autosave every mission/evidence change.
 renderHUD();
+requestAnimationFrame(loop);
 })();
 </script></body></html>
