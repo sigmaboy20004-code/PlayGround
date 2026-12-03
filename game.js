@@ -38,10 +38,15 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null };
-const game = { started:false, paused:false, heroIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
+];
+const bundles = [
+  {name:'KRAVEN BUNDLE', suit:'HUNTER’S TROPHY'},
+  {name:'VENOM BUNDLE', suit:'SYMBIOTE SURGE'},
+  {name:'SANDMAN BUNDLE', suit:'DESERT COLOSSUS'}
 ];
 const CITY = 230, GRID = 46, ROAD = 13;
 const mat = (color, roughness=.8, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
@@ -102,16 +107,17 @@ function tree(x,z,s=1){const g=new THREE.Group();const trunk=new THREE.Mesh(new 
 function lamp(x,z){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,5,7),mat(0x343c3e));pole.position.set(x,2.5,z);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshStandardMaterial({color:0xffe1a3,emissive:0xffbd63,emissiveIntensity:1.5}));bulb.position.set(x,5,z);scene.add(pole,bulb);}
 function buildCity(){createCityTextureGround();}
 
-function makeHumanoid(isHero, heroIndex=0, enemy=false){
+function makeHumanoid(isHero, heroIndex=0, enemy=false, bundleIndex=0){
   const data=heroes[heroIndex]||heroes[0], group=new THREE.Group();
   const spider=isHero;
   const slim=spider;
   if(slim)group.scale.x=.82;
 
-  const suitColor=enemy?(Math.random()>.5?0x493c35:0x343b40):(heroIndex===1?0x090a0c:0x19365b);
-  const accent=enemy?0xa64a35:(heroIndex===1?0x090a0c:0xb33133);
-  const spiderRed=enemy?0xa64a35:0xa40d1b;
-  const webColor=spider?(heroIndex===1?0x252629:0xf0f0eb):0x7b6d62;
+  const bundle=isHero?bundleIndex:0;
+  const suitColor=enemy?(Math.random()>.5?0x493c35:0x343b40):bundle===1?0x514b3d:bundle===2?0x07090c:bundle===3?0x9b8052:(heroIndex===1?0x090a0c:0x19365b);
+  const accent=enemy?0xa64a35:bundle===1?0x78623f:bundle===2?0x15191e:bundle===3?0xc2a36a:(heroIndex===1?0x090a0c:0xb33133);
+  const spiderRed=enemy?0xa64a35:bundle===1?0x937847:bundle===2?0xe5e4df:bundle===3?0xd4b982:0xa40d1b;
+  const webColor=spider?(bundle===1?0x2a2922:bundle===2?0xe5e4df:bundle===3?0x866d46:(heroIndex===1?0x252629:0xf0f0eb)):0x7b6d62;
 
   // Torso: segmented under-suit, shaped chest and waist.
   const pelvis=new THREE.Mesh(new THREE.CapsuleGeometry(slim?.36:.43,.30,5,10),mat(suitColor,.58,.08));
@@ -125,7 +131,7 @@ function makeHumanoid(isHero, heroIndex=0, enemy=false){
   if(spider){
     const sideRed=new THREE.Mesh(new THREE.BoxGeometry(.10,.82,.055),mat(spiderRed,.5,.12));sideRed.position.set(-.34,1.50,.31);sideRed.scale.z=.8;group.add(sideRed);
     const opposite=sideRed.clone();opposite.position.x=-sideRed.position.x;group.add(opposite);
-    const logoColor=heroIndex===1?0xd51a2b:0xe9e9dc;
+    const logoColor=bundle===1?0xd3bd83:bundle===2?0xf0f0ed:bundle===3?0x725b39:(heroIndex===1?0xd51a2b:0xe9e9dc);
     const emblem=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.18,4,8),mat(logoColor,.4,.1));emblem.position.set(0,1.59,.43);group.add(emblem);
     // A small raised spider silhouette makes each suit recognizable at gameplay distance.
     for(const side of [-1,1])for(let i=0;i<3;i++){
@@ -133,6 +139,27 @@ function makeHumanoid(isHero, heroIndex=0, enemy=false){
       leg.position.set(side*(.045+i*.018),1.65-i*.065,.425);leg.rotation.z=side*(.8+i*.18);group.add(leg);
     }
 
+  }
+
+  if(spider&&bundle===1){
+    const fur=new THREE.Mesh(new THREE.TorusGeometry(.36,.12,7,14),mat(0x75613f,.95));fur.position.set(0,1.96,0);fur.rotation.x=Math.PI/2;group.add(fur);
+    const strap=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.76,4,7),mat(0x30291d,.9));strap.position.set(.13,1.48,.36);strap.rotation.z=-.42;group.add(strap);
+    const buckle=new THREE.Mesh(new THREE.BoxGeometry(.20,.15,.06),mat(0xc3a866,.4,.35));buckle.position.set(.15,1.13,.39);group.add(buckle);
+  }
+  if(spider&&bundle===2){
+    // Broad white symbiote emblem and subtle raised tendrils distinguish the Venom look.
+    const armsMat=mat(0xe5e4df,.38,.08);
+    for(const side of [-1,1]){
+      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.55,4,7),armsMat);leg.position.set(side*.24,1.48,.37);leg.rotation.z=side*.58;group.add(leg);
+      const backTendril=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(side*.24,1.75,-.18),new THREE.Vector3(side*.50,1.92,-.28),new THREE.Vector3(side*.43,2.18,-.25)]),10,.035,6,false),armsMat);group.add(backTendril);
+    }
+  }
+  if(spider&&bundle===3){
+    // Chunky sandy plates and a rough, weathered chest mark.
+    const sandMat=mat(0xc8a970,1,0);
+    for(const [x,y,z,s] of [[-.43,1.86,.02,.22],[.43,1.86,.02,.22],[-.28,.72,.10,.17],[.31,.72,.10,.19],[-.49,1.2,.02,.14],[.49,1.2,.02,.14]]){
+      const shard=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),sandMat);shard.position.set(x,y,z);shard.rotation.set(x*2,y, z*3);group.add(shard);
+    }
   }
 
   // Masked head with face shell, eye lenses, jaw, and nose bridge.
@@ -179,7 +206,7 @@ function makeHumanoid(isHero, heroIndex=0, enemy=false){
   group.userData.torso=torso;group.userData.enemy=enemy;group.userData.isHero=isHero;return group;
 }
 function createHero(){
-  game.hero=makeHumanoid(true,0);game.hero.position.set(-5,0,0);game.hero.rotation.y=0;scene.add(game.hero);
+  game.hero=makeHumanoid(true,0,false,game.bundleIndex);game.hero.position.set(-5,0,0);game.hero.rotation.y=0;scene.add(game.hero);
   game.marker=new THREE.Group();game.marker.position.set(-55,0,70);scene.add(game.marker);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.12,8,28),new THREE.MeshBasicMaterial({color:0xf0b961}));ring.rotation.x=Math.PI/2;ring.position.y=.2;game.marker.add(ring);
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.03,.38,16,12,1,true),new THREE.MeshBasicMaterial({color:0xe8b664,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.y=9;game.marker.add(beam);
@@ -233,7 +260,9 @@ function webZip(){const anchor=nearestAnchor();if(!anchor)return showToast('NO W
 function attack(){if(game.attackCooldown>0||game.paused)return;game.attackCooldown=.36;const p=game.hero.position;let target=null,dist=5.2;for(const e of world.enemies){const d=e.mesh.position.distanceTo(p);if(d<dist){dist=d;target=e;}}if(target){damageEnemy(target,1);game.focus=Math.min(100,game.focus+8);showToast('WEB STRIKE');}else{game.hero.userData.attackTime=.22;}}
 function special(){if(game.specialCooldown>0||game.focus<35)return;game.focus-=35;game.specialCooldown=5;const hero=heroes[game.heroIndex];if(game.heroIndex===1){game.hero.userData.venomTime=1.1;for(const e of [...world.enemies])if(e.mesh.position.distanceTo(game.hero.position)<12)damageEnemy(e,2);showToast('VENOM BURST • SHOCKWAVE');}else{for(const e of [...world.enemies])if(e.mesh.position.distanceTo(game.hero.position)<9)damageEnemy(e,1);game.velocity.y+=8;showToast('FOCUS BURST • ENEMIES WEBBED');}}
 function dodge(){if(game.dodgeTime>0||game.paused)return;game.dodgeTime=.42;const f=game.direction.clone();game.velocity.addScaledVector(f,12);game.velocity.y+=1.4;game.grounded=false;}
-function switchHero(){game.heroIndex=1-game.heroIndex;const old=game.hero,position=old.position.clone(),rotation=old.rotation.y;scene.remove(old);game.hero=makeHumanoid(true,game.heroIndex);game.hero.position.copy(position);game.hero.rotation.y=rotation;scene.add(game.hero);const h=heroes[game.heroIndex];ui['hero-name'].textContent=h.name;ui['hero-suit'].textContent=h.suit;ui['character-avatar'].classList.toggle('miles',game.heroIndex===1);ui['character-avatar'].firstElementChild.textContent=h.initials;ui['power-label'].textContent=h.power;showToast(`${h.name} • SUIT UP`);}
+function updateActiveHeroUI(){const h=heroes[game.heroIndex];ui['hero-name'].textContent=h.name;ui['hero-suit'].textContent=game.bundleIndex?bundles[game.bundleIndex-1].suit:h.suit;ui['character-avatar'].classList.toggle('miles',game.heroIndex===1);ui['character-avatar'].firstElementChild.textContent=h.initials;ui['power-label'].textContent=h.power;}
+function equipBundle(index){game.bundleIndex=index;const old=game.hero,position=old.position.clone(),rotation=old.rotation.y;scene.remove(old);game.hero=makeHumanoid(true,game.heroIndex,false,index);game.hero.position.copy(position);game.hero.rotation.y=rotation;scene.add(game.hero);updateActiveHeroUI();document.querySelectorAll('.bundle-card').forEach(button=>{const selected=Number(button.dataset.bundle)===index;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});showToast(index?`${bundles[index-1].name} EQUIPPED`:'DEFAULT SUIT EQUIPPED');}
+function switchHero(){game.heroIndex=1-game.heroIndex;const old=game.hero,position=old.position.clone(),rotation=old.rotation.y;scene.remove(old);game.hero=makeHumanoid(true,game.heroIndex,false,game.bundleIndex);game.hero.position.copy(position);game.hero.rotation.y=rotation;scene.add(game.hero);updateActiveHeroUI();const h=heroes[game.heroIndex];showToast(`${h.name} • SUIT UP`);}
 function interact(){const p=game.hero.position;if(game.objective===0&&p.distanceTo(new THREE.Vector3(-50,0,68))<8){dialogue(['Miles: You made it. The signal bounced off every tower between here and the park.','Peter: Then we start with the source. Keep your comms open.','Miles: Always. And hey — try not to swing through the food carts this time.']);return;}
   if(game.objective===2&&p.distanceTo(game.marker.position)<8){game.objective=3;setObjective(3);game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;dialogue(['Peter: Relay is secure. This signal is not from any city network.','Miles: Copy that. I will trace it from my end. Whatever it is, we will handle it together.'],'MILES & PETER');return;}
   if(p.distanceTo(game.marker.position)<10&&game.objective===1&&world.enemies.length===0)showToast('AREA CLEAR • KEEP LOOKING');else showToast('NOTHING TO INTERACT WITH HERE');}
@@ -246,6 +275,7 @@ let cameraYaw=0,cameraPitch=.12,dragging=false,lastPointer={x:0,y:0};game.direct
 function bindUI(){
   $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');});
   $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
+  document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
   $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();game.input[e.code]=true;if(e.repeat)return;
     if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();}
