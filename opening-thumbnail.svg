@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+  <title id="title">Miles and Peter swinging above Manhattan</title>
+  <desc id="desc">Peter in a red and blue suit and Miles in a black and red suit web-swing together above the city.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#071923"/><stop offset=".58" stop-color="#31566a"/><stop offset="1" stop-color="#d68566"/></linearGradient>
+    <linearGradient id="road" x2="0" y2="1"><stop stop-color="#263840"/><stop offset="1" stop-color="#080d11"/></linearGradient>
+    <linearGradient id="peterSuit" x2="0" y2="1"><stop stop-color="#d73d43"/><stop offset=".55" stop-color="#7c1c29"/><stop offset="1" stop-color="#173c64"/></linearGradient>
+    <linearGradient id="milesSuit" x2="0" y2="1"><stop stop-color="#20272a"/><stop offset=".58" stop-color="#101315"/><stop offset="1" stop-color="#a71d31"/></linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <circle cx="1010" cy="145" r="92" fill="#f2c18a" opacity=".92"/>
+  <g fill="#14272f" opacity=".96">
+    <path d="M0 380h78v-175h64v212h58V322h74v158h80V248h92v232h76V355h82v141h60V200h104v280h96V290h82v190h74V350h134v370H0z"/>
+  </g>
+  <g fill="#d3a873" opacity=".72"><path d="M92 228h12v18H92zm49 31h12v18h-12zm93 83h12v18h-12zm84-73h12v18h-12zm105 82h12v18h-12zm125-56h12v18h-12zm94 78h12v18h-12zm168-150h12v18h-12zm103 112h12v18h-12zm97-23h12v18h-12z"/></g>
+  <path d="M0 530h1280v190H0z" fill="url(#road)"/>
+  <path d="M640 720 525 530m230 190L870 530M0 650h1280M0 690h1280" stroke="#b1b9ad" stroke-opacity=".28" stroke-width="5"/>
+  <g fill="none" stroke="#f1f2df" stroke-width="7" stroke-linecap="round">
+    <path d="M0 0q278 42 512 286"/><path d="M1280 0Q1000 38 774 306"/><path d="M512 286q-58-82-138-63"/><path d="M774 306q62-76 142-55"/>
+  </g>
+  <g transform="translate(430 175) rotate(-18)">
+    <path d="M0 170q22-94 122-96 78 6 104 88l-28 134H26z" fill="url(#peterSuit)" stroke="#0b141b" stroke-width="11"/>
+    <path d="M44 291 95 278l-8 145-68 8zm116-11 44 5 28 151-66 5z" fill="#173c64" stroke="#0b141b" stroke-width="10"/>
+    <path d="M40 184-70 274l-38 88 46 24 75-89 62-64M190 182l92 74 85 89-39 34-100-75-67-58" fill="url(#peterSuit)" stroke="#0b141b" stroke-width="15" stroke-linejoin="round"/>
+    <ellipse cx="118" cy="45" rx="73" ry="82" fill="#b72e38" stroke="#0b141b" stroke-width="11"/>
+    <path d="M63 38 93 19l18 27-42 31zm98-22 31 20-7 43-40-22z" fill="#edf3ed" stroke="#dce7df" stroke-width="5"/>
+    <path d="M76 123q42 38 84-2" fill="none" stroke="#edf0e5" stroke-width="8"/>
+  </g>
+  <g transform="translate(720 225) rotate(17)">
+    <path d="M0 160q22-86 105-92 76 2 106 82l-24 128H26z" fill="url(#milesSuit)" stroke="#080d10" stroke-width="11"/>
+    <path d="M38 278 88 268l-2 145-68 8zm112-12 43 8 27 145-66 8z" fill="#15191a" stroke="#080d10" stroke-width="10"/>
+    <path d="M36 176-72 258l-40 91 48 20 74-83 67-60M180 166l96 69 83 91-41 31-99-71-64-54" fill="#111619" stroke="#080d10" stroke-width="15" stroke-linejoin="round"/>
+    <ellipse cx="105" cy="43" rx="68" ry="78" fill="#171b1d" stroke="#080d10" stroke-width="11"/>
+    <path d="M52 36 82 18l17 26-40 28zm91-19 30 20-7 40-39-20z" fill="#edf3ed" stroke="#dce7df" stroke-width="5"/>
+    <path d="M51 154q54 52 109 2l20 34-74 51-74-45z" fill="#a91c31"/>
+  </g>
+  <rect x="12" y="12" width="1256" height="696" fill="none" stroke="#e6c58e" stroke-width="12" opacity=".7"/>
+  <text x="640" y="650" fill="#f3eddf" text-anchor="middle" font-family="Impact,Arial Narrow,sans-serif" font-size="86" letter-spacing="12">WEBLINE</text>
+</svg>
