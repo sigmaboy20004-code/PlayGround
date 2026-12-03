@@ -29,7 +29,7 @@ const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], l
 const game = { started:false, paused:false, heroIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
-  {name:'MILES MORALES', suit:'CITY SHADOW SUIT', initials:'MM', color:0xb93036, dark:0x171b22, web:0x151515, power:'VENOM'}
+  {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
 ];
 const CITY = 230, GRID = 46, ROAD = 13;
 const mat = (color, roughness=.8, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
@@ -94,17 +94,18 @@ function makeHumanoid(isHero, heroIndex=0, enemy=false){
   const data=heroes[heroIndex]||heroes[0], group=new THREE.Group();
   const suitColor=enemy?(Math.random()>.5?0x493c35:0x343b40):data.dark;
   const accent=enemy?0xa64a35:data.color;
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.53,.82,4,8),mat(suitColor,.58,.12));torso.position.y=1.5;group.add(torso);
-  const chest=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),mat(accent,.55,.12));chest.scale.set(.93,.85,.58);chest.position.set(0,1.58,.04);group.add(chest);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.32,14,12),mat(isHero?0xd4b6a2:(enemy?0x81766d:0xc2a994)));head.scale.set(.84,1.08,.82);head.position.y=2.39;group.add(head);
-  const mask=new THREE.Mesh(new THREE.SphereGeometry(.325,14,12),new THREE.MeshStandardMaterial({color:accent,roughness:.5}));mask.scale.set(.85,1.08,.84);mask.position.y=2.4;group.add(mask);
+  const slender=isHero;
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(slender?.43:.53,.72,4,8),mat(suitColor,.58,.12));torso.position.y=1.46;group.add(torso);
+  const chest=new THREE.Mesh(new THREE.SphereGeometry(slender?.41:.48,12,10),mat(accent,.55,.12));chest.scale.set(slender?.82:.93,.82,.58);chest.position.set(0,1.54,.04);group.add(chest);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.30,14,12),mat(isHero?0xd4b6a2:(enemy?0x81766d:0xc2a994)));head.scale.set(.82,1.05,.80);head.position.y=2.29;group.add(head);
+  const mask=new THREE.Mesh(new THREE.SphereGeometry(.305,14,12),new THREE.MeshStandardMaterial({color:accent,roughness:.5}));mask.scale.set(.83,1.05,.82);mask.position.y=2.30;group.add(mask);
   for(const side of [-1,1]){
-    const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),mat(isHero?0xeaf0ed:0xd9d8d1,.3));eye.scale.set(1.35,.55,.5);eye.position.set(side*.13,2.44,.266);group.add(eye);
-    const arm=new THREE.Group();arm.position.set(side*.59,1.95,0);group.add(arm);const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.5,3,7),mat(suitColor));upper.position.y=-.36;arm.add(upper);const glove=new THREE.Mesh(new THREE.SphereGeometry(.2,8,7),mat(accent));glove.position.y=-.77;arm.add(glove);
-    const leg=new THREE.Group();leg.position.set(side*.23,.99,0);group.add(leg);const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.21,.57,3,7),mat(suitColor));thigh.position.y=-.35;leg.add(thigh);const boot=new THREE.Mesh(new THREE.BoxGeometry(.3,.18,.5),mat(accent));boot.position.set(0,-.7,.1);leg.add(boot);
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),mat(isHero?0xeaf0ed:0xd9d8d1,.3));eye.scale.set(1.35,.55,.5);eye.position.set(side*.12,2.34,.266);group.add(eye);
+    const arm=new THREE.Group();arm.position.set(side*(slender?.51:.59),1.86,0);group.add(arm);const upper=new THREE.Mesh(new THREE.CapsuleGeometry(slender?.15:.18,.47,3,7),mat(suitColor));upper.position.y=-.34;arm.add(upper);const glove=new THREE.Mesh(new THREE.SphereGeometry(slender?.17:.20,8,7),mat(accent));glove.position.y=-.71;arm.add(glove);
+    const leg=new THREE.Group();leg.position.set(side*(slender?.20:.23),.94,0);group.add(leg);const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(slender?.18:.21,.50,3,7),mat(suitColor));thigh.position.y=-.32;leg.add(thigh);const boot=new THREE.Mesh(new THREE.BoxGeometry(slender?.27:.30,.18,.46),mat(accent));boot.position.set(0,-.64,.1);leg.add(boot);
     if(side<0){group.userData.leftArm=arm;group.userData.leftLeg=leg;}else{group.userData.rightArm=arm;group.userData.rightLeg=leg;}
   }
-  const emblem=new THREE.Mesh(new THREE.SphereGeometry(.105,8,8),new THREE.MeshStandardMaterial({color:0xe9e9dc,emissive:0x171717}));emblem.scale.set(.65,1.4,.4);emblem.position.set(0,1.6,.53);group.add(emblem);
+  const emblem=new THREE.Mesh(new THREE.SphereGeometry(.105,8,8),new THREE.MeshStandardMaterial({color: heroIndex===1?0xa40d1b:0xe9e9dc,emissive:heroIndex===1?0x4a050b:0x171717}));emblem.scale.set(.65,1.4,.4);emblem.position.set(0,1.56,.53);group.add(emblem);
   group.userData.torso=torso;group.userData.enemy=enemy;group.userData.isHero=isHero;return group;
 }
 function createHero(){
