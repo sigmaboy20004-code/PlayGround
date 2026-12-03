@@ -135,12 +135,68 @@ function updateGame(dt){
   const left=keys.ArrowLeft||keys.KeyA||keys.touchLeft,right=keys.ArrowRight||keys.KeyD||keys.touchRight;
   g.vx=(right?1:0)-(left?1:0);if(g.vx)g.facing=Math.sign(g.vx);g.x=clamp(g.x+g.vx*260*dt,35,1100);
   if((keys.ArrowUp||keys.KeyW||keys.Space||keys.touchJump)&&g.grounded){g.vy=-500;g.grounded=false}
-  g.vy+=1250*dt;g.y+=g.vy*dt;if(g.y+74>=FLOOR){g.y=FLOOR-74;g.vy=0;g.grounded=true}
+  const ironFlying=(g.hero==='Iron Man'||g.hero==='War Machine'||g.hero==='Captain Marvel')&&(keys.ArrowUp||keys.KeyW||keys.Space||keys.touchJump)&&g.elapsed>0;
+  g.flying=ironFlying;
+  if(ironFlying){g.vy=Math.max(-230,g.vy-650*dt);g.grounded=false}else g.vy+=1250*dt;
+  g.y+=g.vy*dt;if(g.y+74>=FLOOR){g.y=FLOOR-74;g.vy=0;g.grounded=true}
+  if(g.y<85)g.y=85;
   if(keys.KeyJ||keys.touchAttack){attack(false);keys.touchAttack=false}
   if(keys.KeyK||keys.touchPower){attack(true);keys.touchPower=false}
   for(const ally of g.allies){ally.shot-=dt;if(ally.shot<=0&&g.enemies.length){const target=g.enemies[0];target.hp-=1;target.stun=.12;g.effects.push({x:target.x,y:target.y+25,life:.18,color:'#8ddce5',radius:8});ally.shot=1.6;if(target.hp<=0){target.dead=true;g.enemies=g.enemies.filter(e=>!e.dead);if(!g.enemies.length)finishEncounter()}}}
   for(const enemy of g.enemies){if(enemy.dead)continue;enemy.attack-=dt;enemy.stun=Math.max(0,enemy.stun-dt);if(enemy.stun>0)continue;const dx=(g.x+28)-(enemy.x+enemy.width/2);if(Math.abs(dx)>74)enemy.x+=Math.sign(dx)*Math.min(Math.abs(dx)-74,64*dt);else if(enemy.attack<=0&&g.invulnerable<=0){g.health=Math.max(0,g.health-(enemy.boss?13:7));g.invulnerable=.8;g.flash=.23;enemy.attack=1.05;updateHealth();if(g.health<=0){g.x=155;g.health=70;g.invulnerable=2;showToast('Regrouping — keep fighting!');updateHealth()}}}
   for(const effect of g.effects)effect.life-=dt;g.effects=g.effects.filter(effect=>effect.life>0);if(g.attack>0&&Math.random()<.3)g.effects.push({x:g.x+g.facing*70,y:g.y+32,life:.12,color:'#fff',radius:16});
+}
+function drawFighter(c,hero,g,x,y){
+  const name=hero.name,iron=name==='Iron Man',war=name==='War Machine',captain=name==='Captain Marvel';
+  const armor=iron?'#a9342f':war?'#536272':captain?'#263c68':hero.color;
+  const gold=iron||captain?'#e7b94f':war?'#aab8c5':'#d5dbe2';
+  const punch= g.attack>0 ? Math.sin(Math.min(1,(.34-g.attack)/.34)*Math.PI) : 0;
+  const reach= punch*43;
+  const hover=g.flying?Math.sin(g.elapsed*11)*2:0;
+  c.save();c.translate(x,y-hover);
+  // Boots and legs, drawn with rounded joints so the little fighter reads clearly at game scale.
+  c.lineCap='round';c.lineJoin='round';
+  c.strokeStyle=iron||war||captain?armor:'#20252d';c.lineWidth=11;
+  c.beginPath();c.moveTo(18,53);c.lineTo(16,68);c.lineTo(11,70);c.moveTo(32,53);c.lineTo(35,67);c.lineTo(41,69);c.stroke();
+  c.fillStyle=gold;c.fillRect(7,68,10,4);c.fillRect(35,67,10,4);
+  // Back arm, shoulder and torso.
+  c.strokeStyle=armor;c.lineWidth=10;c.beginPath();c.moveTo(14,32);c.lineTo(7,43);c.lineTo(11,51);c.stroke();
+  c.fillStyle=armor;c.beginPath();c.roundRect(8,25,34,32,8);c.fill();
+  c.fillStyle=gold;c.fillRect(10,38,4,11);c.fillRect(36,38,4,11);
+  if(iron||war||captain){
+    c.fillStyle=gold;c.beginPath();c.moveTo(14,29);c.lineTo(25,34);c.lineTo(36,29);c.lineTo(33,39);c.lineTo(25,42);c.lineTo(17,39);c.closePath();c.fill();
+    c.fillStyle=iron?'#bdf9ff':war?'#9ceaff':'#f2d579';c.shadowColor=c.fillStyle;c.shadowBlur=9;c.beginPath();c.arc(25,44,4.2,0,Math.PI*2);c.fill();c.shadowBlur=0;
+    c.strokeStyle=gold;c.lineWidth=2;c.beginPath();c.moveTo(11,31);c.lineTo(17,28);c.moveTo(33,28);c.lineTo(40,31);c.stroke();
+  }else{
+    c.fillStyle='rgba(255,255,255,.35)';c.fillRect(13,31,23,3);
+    if(name==='Captain America'){c.fillStyle='#eee';c.beginPath();c.arc(25,43,5,0,Math.PI*2);c.fill();c.fillStyle='#d84a46';c.fillRect(12,48,26,3)}
+    if(name==='Spider-Man'){c.strokeStyle='#e7e7e7';c.lineWidth=1;c.beginPath();c.moveTo(25,34);c.lineTo(14,51);c.moveTo(25,34);c.lineTo(36,51);c.stroke()}
+  }
+  // Helmet/head: Iron Man gets a recognizable red-and-gold faceplate, not a generic bare head.
+  if(iron||war||captain){
+    c.fillStyle=armor;c.beginPath();c.roundRect(12,3,27,23,8);c.fill();
+    c.fillStyle=gold;c.beginPath();c.moveTo(16,8);c.lineTo(35,8);c.lineTo(33,19);c.lineTo(25,23);c.lineTo(17,19);c.closePath();c.fill();
+    c.fillStyle='#c9faff';c.shadowColor='#65eaff';c.shadowBlur=6;c.fillRect(17,12,6,2);c.fillRect(28,12,6,2);c.shadowBlur=0;
+    c.strokeStyle=armor;c.lineWidth=2;c.beginPath();c.moveTo(14,8);c.lineTo(19,5);c.moveTo(31,5);c.lineTo(37,8);c.stroke();
+  }else{
+    c.fillStyle='#d9b795';c.beginPath();c.arc(25,14,12,0,Math.PI*2);c.fill();
+    c.fillStyle=name==='Thor'?'#d8dfe8':'#171a20';c.beginPath();c.arc(25,11,12,Math.PI,Math.PI*2);c.fill();
+    c.fillStyle='#f6f7fb';c.fillRect(29,13,4,2);
+  }
+  // The striking arm extends through the entire attack beat; the bright fist makes every punch readable.
+  const shoulderX=35,shoulderY=33;
+  c.strokeStyle=armor;c.lineWidth=10;c.beginPath();c.moveTo(shoulderX,shoulderY);c.lineTo(43+reach*.35,36);c.lineTo(50+reach,34);c.stroke();
+  c.fillStyle=gold;c.beginPath();c.arc(50+reach,34,6.2,0,Math.PI*2);c.fill();
+  if(punch>.1){
+    c.strokeStyle='rgba(255,244,197,.8)';c.lineWidth=2;c.beginPath();c.moveTo(52+reach,27);c.lineTo(59+reach,25);c.moveTo(53+reach,41);c.lineTo(61+reach,43);c.stroke();
+    c.fillStyle='#fff4c5';c.shadowColor='#ffe28a';c.shadowBlur=10;c.beginPath();c.arc(50+reach,34,2.4,0,Math.PI*2);c.fill();c.shadowBlur=0;
+  }
+  // Repulsor flames and a soft vertical exhaust plume while powered heroes are airborne.
+  if(g.flying&&(iron||war||captain)){
+    const flame=c.createLinearGradient(0,68,0,91);flame.addColorStop(0,'#e9ffff');flame.addColorStop(.35,iron?'#5cecff':'#83dfff');flame.addColorStop(1,'rgba(63,143,255,0)');
+    c.fillStyle=flame;c.shadowColor='#63dfff';c.shadowBlur=13;c.beginPath();c.moveTo(8,70);c.lineTo(18,70);c.lineTo(15,91+Math.sin(g.elapsed*35)*4);c.lineTo(6,84);c.closePath();c.fill();c.beginPath();c.moveTo(34,69);c.lineTo(44,69);c.lineTo(47,84);c.lineTo(38,91+Math.sin(g.elapsed*35+1)*4);c.closePath();c.fill();c.shadowBlur=0;
+  }
+  c.restore();
 }
 function drawGame(){
   if(!game)return;const c=ctx,w=canvas.width,h=canvas.height,chapter=chapters[game.chapterIndex],accent=chapter.color;
@@ -153,9 +209,10 @@ function drawGame(){
   for(const effect of game.effects){c.globalAlpha=Math.min(1,effect.life*2.7);c.strokeStyle=effect.color;c.fillStyle=`${effect.color}22`;c.lineWidth=5;c.beginPath();c.arc(effect.x,effect.y,effect.radius*(1.15-effect.life),0,Math.PI*2);c.fill();c.stroke()}c.globalAlpha=1;
   for(const ally of game.allies){c.fillStyle='#557d8e';c.fillRect(ally.x,ally.y+14,25,48);c.fillStyle='#c89c72';c.beginPath();c.arc(ally.x+12,ally.y+6,11,0,Math.PI*2);c.fill();c.fillStyle='#d9edf0';c.font='11px Arial';c.fillText(ally.name,ally.x-10,ally.y-7)}
   for(const enemy of game.enemies){c.fillStyle=enemy.boss?'#4d2028':'#303a47';c.fillRect(enemy.x,enemy.y+17,enemy.width,enemy.height-17);c.fillStyle=enemy.color;c.beginPath();c.arc(enemy.x+enemy.width/2,enemy.y+12,enemy.boss?18:14,0,Math.PI*2);c.fill();c.fillStyle='#e7e9ed';c.fillRect(enemy.x+10,enemy.y+10,4,3);c.fillRect(enemy.x+enemy.width-14,enemy.y+10,4,3);c.fillStyle='#11151b';c.fillRect(enemy.x,enemy.y-13,enemy.width,5);c.fillStyle=enemy.boss?'#e34949':'#d7ad60';c.fillRect(enemy.x,enemy.y-13,enemy.width*(enemy.hp/enemy.maxHp),5);c.fillStyle=accent;c.globalAlpha=.28;c.beginPath();c.moveTo(enemy.x+enemy.width/2,enemy.y+enemy.height);c.lineTo(enemy.x+enemy.width/2-24,FLOOR);c.lineTo(enemy.x+enemy.width/2+24,FLOOR);c.fill();c.globalAlpha=1}
-  const hero=heroStyle(game.hero),hx=game.x,hy=game.y;c.save();if(game.facing<0){c.translate(hx+44,0);c.scale(-1,1);c.translate(-hx,0)}if(game.flash>0)c.globalAlpha=.5;
-  c.fillStyle='#07090c66';c.beginPath();c.ellipse(hx+25,FLOOR+3,31,7,0,0,Math.PI*2);c.fill();c.fillStyle=hero.color;c.fillRect(hx+8,hy+23,34,41);c.fillStyle='#1b2029';c.fillRect(hx+8,hy+53,13,21);c.fillRect(hx+30,hy+53,13,21);c.fillStyle=hero.color;c.fillRect(hx+2,hy+27,10,29);c.fillRect(hx+38,hy+27,11,28);c.fillStyle='#d9b795';c.beginPath();c.arc(hx+25,hy+13,13,0,Math.PI*2);c.fill();c.fillStyle='#111720';c.fillRect(hx+11,hy+2,29,9);c.fillStyle='#fff';c.fillRect(hx+29,hy+12,4,3);c.fillStyle='#f6d06e';c.globalAlpha=.85;c.beginPath();c.arc(hx+25,hy+39,7,0,Math.PI*2);c.fill();c.globalAlpha=1;
-  if(game.attack>0){c.strokeStyle='#fff1bc';c.lineWidth=8;c.beginPath();c.arc(hx+53,hy+35,34,-1.1,.85);c.stroke()}if(game.power>2.65){c.strokeStyle=hero.color;c.lineWidth=8;c.beginPath();c.arc(hx+24,hy+37,55,0,Math.PI*2);c.stroke()}c.restore();
+  const hero=heroStyle(game.hero),hx=game.x,hy=game.y;c.save();if(game.facing<0){c.translate(hx+50,0);c.scale(-1,1);c.translate(-hx,0)}if(game.flash>0)c.globalAlpha=.5;
+  c.fillStyle='#07090c66';c.beginPath();c.ellipse(hx+25,FLOOR+3,31,7,0,0,Math.PI*2);c.fill();
+  drawFighter(c,hero,game,hx,hy);
+  if(game.power>2.65){c.strokeStyle=hero.color;c.lineWidth=8;c.beginPath();c.arc(hx+25,hy+37,55,0,Math.PI*2);c.stroke()}c.restore();
   c.fillStyle='#c2ccd5';c.font='700 13px Arial';c.fillText(chapter.location.toUpperCase(),24,625);c.textAlign='right';c.fillText(game.hero.toUpperCase(),1174,625);c.textAlign='left';
 }
 
