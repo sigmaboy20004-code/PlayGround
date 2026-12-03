@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img" aria-labelledby="title desc">
+  <title id="title">WEBLINE: Manhattan is yours</title>
+  <desc id="desc">Peter in a red and blue suit and Miles in a black and red suit above the Manhattan skyline.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102c3b"/><stop offset=".58" stop-color="#315265"/><stop offset="1" stop-color="#d16c50"/></linearGradient>
+    <linearGradient id="fade" x2="1"><stop stop-color="#07131c" stop-opacity=".04"/><stop offset="1" stop-color="#07131c" stop-opacity=".9"/></linearGradient>
+    <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#267ab4"/><stop offset="1" stop-color="#12375e"/></linearGradient>
+    <linearGradient id="red" x2="0" y2="1"><stop stop-color="#db4746"/><stop offset="1" stop-color="#7e1724"/></linearGradient>
+  </defs>
+  <rect width="640" height="300" fill="url(#sky)"/>
+  <circle cx="510" cy="70" r="39" fill="#f2bd84" opacity=".8"/>
+  <path d="M0 184 35 184 35 126 60 126 60 171 86 171 86 105 109 105 109 163 134 163 134 132 158 132 158 183 181 183 181 92 214 92 214 157 238 157 238 116 262 116 262 183 291 183 291 77 325 77 325 164 348 164 348 131 374 131 374 179 400 179 400 104 428 104 428 160 454 160 454 118 482 118 482 175 510 175 510 91 538 91 538 160 562 160 562 120 590 120 590 181 640 181 640 300 0 300Z" fill="#142a34"/>
+  <path d="M0 220h640v80H0z" fill="#0a1820"/>
+  <g fill="#f6bc77" opacity=".8"><path d="M43 143h5v9h-5zm29 42h5v10h-5zm56-39h5v8h-5zm74-33h5v9h-5zm48 54h5v9h-5zm58-76h5v9h-5zm55 69h5v9h-5zm71-37h5v9h-5zm59 25h5v10h-5zm75-44h5v9h-5z"/></g>
+  <path d="M0 190q120-34 247 8t262-5q70-26 131-9v116H0z" fill="url(#fade)"/>
+  <path d="M99 264q69-119 169-145M331 267q86-126 193-167" fill="none" stroke="#e9f4f3" stroke-width="3" opacity=".55"/>
+  <g transform="translate(208 94)">
+    <path d="m0 53 24-19 27 3 18 26-9 49-13 39-23 1-15-39z" fill="url(#red)" stroke="#101b24" stroke-width="4"/>
+    <path d="m11 127 21 5-7 58-19 1zm36 3 19-4 9 61-19 3z" fill="url(#blue)" stroke="#101b24" stroke-width="4"/>
+    <path d="m4 61-31 31-19 38 11 7 28-29 22-26m48-11 20 25 20 37-12 8-27-31-22-20" fill="url(#red)" stroke="#101b24" stroke-width="7" stroke-linejoin="round"/>
+    <path d="m11 20 6-16 35-2 15 16-5 28-23 13-27-14z" fill="#bd3038" stroke="#101b24" stroke-width="4"/>
+    <path d="m15 22 13-5 6 9-15 5zm34 0 12-4 3 9-15 4z" fill="#eef4ed"/>
+    <path d="m33 26 5 5m5-7-7 7" stroke="#f3d9cd" stroke-width="1.5" opacity=".8"/>
+    <path d="m28 69 11 12 13-12" fill="none" stroke="#f5eee2" stroke-width="3"/>
+  </g>
+  <g transform="translate(390 91) scale(.94)">
+    <path d="m0 56 24-18 29 1 19 24-11 49-14 40-24 1-16-41z" fill="#11191d" stroke="#080f14" stroke-width="4"/>
+    <path d="m13 126 22 4-8 60-19 1zm39 3 19-5 10 62-19 3z" fill="#17191b" stroke="#080f14" stroke-width="4"/>
+    <path d="m5 62-32 31-19 36 11 8 29-31 22-23m48-11 20 25 20 37-12 8-27-31-22-20" fill="#11191d" stroke="#080f14" stroke-width="7" stroke-linejoin="round"/>
+    <path d="m11 21 6-17 35-2 15 16-5 28-23 13-27-14z" fill="#15191b" stroke="#080f14" stroke-width="4"/>
+    <path d="m15 22 13-5 6 9-15 5zm34 0 12-4 3 9-15 4z" fill="#f0eee7"/>
+    <path d="m36 60 12 11 13-6 10 29-13 20-30-2-12-20z" fill="#a92332"/>
+    <path d="m31 66 8 9 10-10m-14 19 13 19m2-18-15 18" fill="none" stroke="#f0d7c8" stroke-width="2" opacity=".85"/>
+  </g>
+  <rect width="640" height="300" fill="none" stroke="#e5c28c" stroke-opacity=".65" stroke-width="3"/>
+</svg>
