@@ -92,25 +92,82 @@ function buildCity(){createCityTextureGround();}
 
 function makeHumanoid(isHero, heroIndex=0, enemy=false){
   const data=heroes[heroIndex]||heroes[0], group=new THREE.Group();
-  const slender=isHero;
-  if(slender) group.scale.x=.82;
-  const suitColor=enemy?(Math.random()>.5?0x493c35:0x343b40):data.dark;
-  const accent=enemy?0xa64a35:data.color;
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(slender?.43:.53,.72,4,8),mat(suitColor,.58,.12));torso.position.y=1.46;group.add(torso);
-  const chest=new THREE.Mesh(new THREE.SphereGeometry(slender?.41:.48,12,10),mat(accent,.55,.12));chest.scale.set(slender?.82:.93,.82,.58);chest.position.set(0,1.54,.04);group.add(chest);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.30,14,12),mat(isHero?0xd4b6a2:(enemy?0x81766d:0xc2a994)));head.scale.set(.82,1.05,.80);head.position.y=2.29;group.add(head);
-  const mask=new THREE.Mesh(new THREE.SphereGeometry(.305,14,12),new THREE.MeshStandardMaterial({color:accent,roughness:.5}));mask.scale.set(.83,1.05,.82);mask.position.y=2.30;group.add(mask);
+  const spider=isHero;
+  const slim=spider;
+  if(slim)group.scale.x=.82;
+
+  const suitColor=enemy?(Math.random()>.5?0x493c35:0x343b40):(heroIndex===1?0x090a0c:0x19365b);
+  const accent=enemy?0xa64a35:(heroIndex===1?0x090a0c:0xb33133);
+  const spiderRed=enemy?0xa64a35:0xa40d1b;
+  const webColor=spider?(heroIndex===1?0x252629:0xf0f0eb):0x7b6d62;
+
+  // Torso: segmented under-suit, shaped chest and waist.
+  const pelvis=new THREE.Mesh(new THREE.CapsuleGeometry(slim?.36:.43,.30,5,10),mat(suitColor,.58,.08));
+  pelvis.scale.set(.92,.72,.72);pelvis.position.y=.98;group.add(pelvis);
+  const hips=new THREE.Mesh(new THREE.SphereGeometry(slim?.42:.50,16,10),mat(suitColor,.58,.08));hips.scale.set(1.08,.50,.82);hips.position.y=.78;group.add(hips);
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(slim?.43:.53,.72,6,12),mat(suitColor,.52,.12));torso.scale.set(.92,1,.58);torso.position.y=1.48;group.add(torso);
+  const chest=new THREE.Mesh(new THREE.SphereGeometry(slim?.43:.51,14,12),mat(accent,.48,.12));chest.scale.set(.96,.82,.62);chest.position.set(0,1.58,.055);group.add(chest);
+  const waist=new THREE.Mesh(new THREE.CylinderGeometry(slim?.31:.38,slim?.35:.43,.16,12),mat(heroIndex===1?0x060708:0x102844,.55,.12));waist.position.y=1.02;waist.scale.z=.72;group.add(waist);
+
+  // Peter's classic red/blue and Miles's black/red spider suits.
+  if(spider){
+    const sideRed=new THREE.Mesh(new THREE.BoxGeometry(.10,.82,.055),mat(spiderRed,.5,.12));sideRed.position.set(-.34,1.50,.31);sideRed.scale.z=.8;group.add(sideRed);
+    const opposite=sideRed.clone();opposite.position.x=-sideRed.position.x;group.add(opposite);
+    const logoColor=heroIndex===1?0xd51a2b:0xe9e9dc;
+    const emblem=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.18,4,8),mat(logoColor,.4,.1));emblem.position.set(0,1.59,.43);group.add(emblem);
+    // A small raised spider silhouette makes each suit recognizable at gameplay distance.
+    for(const side of [-1,1])for(let i=0;i<3;i++){
+      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.014,.13,3,5),mat(logoColor,.42,.08));
+      leg.position.set(side*(.045+i*.018),1.65-i*.065,.425);leg.rotation.z=side*(.8+i*.18);group.add(leg);
+    }
+
+  }
+
+  // Masked head with face shell, eye lenses, jaw, and nose bridge.
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.30,18,14),mat(suitColor,.48,.05));head.scale.set(.82,1.06,.82);head.position.y=2.30;group.add(head);
+  const maskSide=new THREE.Mesh(new THREE.SphereGeometry(.306,18,14),mat(accent,.48,.10));maskSide.scale.set(.84,1.07,.84);maskSide.position.y=2.30;group.add(maskSide);
+  const face=new THREE.Mesh(new THREE.SphereGeometry(.294,18,14),mat(accent,.48,.10));face.scale.set(.84,1.07,.84);face.position.y=2.30;group.add(face);
+  // Lens-like white eyes, with an angular Spider-Man silhouette.
   for(const side of [-1,1]){
-    const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),mat(isHero?0xeaf0ed:0xd9d8d1,.3));eye.scale.set(1.35,.55,.5);eye.position.set(side*.12,2.34,.266);group.add(eye);
-    const arm=new THREE.Group();arm.position.set(side*(slender?.51:.59),1.86,0);group.add(arm);const upper=new THREE.Mesh(new THREE.CapsuleGeometry(slender?.15:.18,.47,3,7),mat(suitColor));upper.position.y=-.34;arm.add(upper);const glove=new THREE.Mesh(new THREE.SphereGeometry(slender?.17:.20,8,7),mat(accent));glove.position.y=-.71;arm.add(glove);
-    const leg=new THREE.Group();leg.position.set(side*(slender?.20:.23),.94,0);group.add(leg);const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(slender?.18:.21,.50,3,7),mat(suitColor));thigh.position.y=-.32;leg.add(thigh);const boot=new THREE.Mesh(new THREE.BoxGeometry(slender?.27:.30,.18,.46),mat(accent));boot.position.set(0,-.64,.1);leg.add(boot);
+    const eyeShape=new THREE.Shape();eyeShape.moveTo(side*-.02,-.065);eyeShape.lineTo(side*.11,-.045);eyeShape.lineTo(side*.095,.075);eyeShape.lineTo(side*-.018,.052);eyeShape.closePath();
+    const eye=new THREE.Mesh(new THREE.ShapeGeometry(eyeShape),new THREE.MeshStandardMaterial({color:0xeef5ef,emissive:0x7eaaad,emissiveIntensity:.18,side:THREE.DoubleSide,roughness:.22}));eye.position.set(side*.105,2.35,.267);eye.scale.set(1.15,1.05,1);eye.rotation.z=side*.10;group.add(eye);
+  }
+  const jaw=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.10,4,8),mat(accent,.48,.08));jaw.scale.set(.95,.55,.60);jaw.position.set(0,2.03,.22);group.add(jaw);
+
+  // Fine web lines on the head and shoulders.
+  if(spider){
+    for(let i=-2;i<=2;i++){const line=new THREE.Mesh(new THREE.CapsuleGeometry(.008,.38,3,5),mat(webColor,.35));line.position.set(i*.055,2.30,.282);line.rotation.z=i*.16;line.scale.z=.15;group.add(line);}
+  }
+
+  for(const side of [-1,1]){
+    // Full arm: shoulder, upper arm, elbow, forearm and glove.
+    const arm=new THREE.Group();arm.position.set(side*(slim?.49:.57),1.88,0);group.add(arm);
+    const shoulder=new THREE.Mesh(new THREE.SphereGeometry(slim?.18:.21,10,8),mat(spider?spiderRed:accent,.48,.10));shoulder.scale.set(1,.90,.82);shoulder.position.set(side*.015,-.04,0);arm.add(shoulder);
+    const upper=new THREE.Mesh(new THREE.CapsuleGeometry(slim?.145:.18,.38,5,8),mat(suitColor,.55,.08));upper.position.y=-.34;arm.add(upper);
+    const elbow=new THREE.Mesh(new THREE.SphereGeometry(slim?.14:.17,8,7),mat(accent,.52,.08));elbow.position.y=-.57;arm.add(elbow);
+    const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(slim?.13:.16,.35,5,8),mat(spider?spiderRed:accent,.52,.08));forearm.position.y=-.78;forearm.scale.z=.82;arm.add(forearm);
+    const wrist=new THREE.Mesh(new THREE.CylinderGeometry(slim?.12:.15,slim?.13:.16,.09,8),mat(heroIndex===1?0x050607:0xe62d35));wrist.position.y=-1.03;arm.add(wrist);
+    const palm=new THREE.Mesh(new THREE.SphereGeometry(slim?.145:.17,10,8),mat(accent,.48,.05));palm.scale.set(.86,.72,.65);palm.position.y=-1.16;arm.add(palm);
+    for(let f=-2;f<=2;f++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.028,.12,3,5),mat(accent,.50,.05));finger.position.set(f*.037,-1.26,.025);finger.rotation.z=f*.025;arm.add(finger);}
+
+    // Full leg: hip, thigh, knee, shin, ankle and sculpted boot/foot.
+    const leg=new THREE.Group();leg.position.set(side*(slim?.20:.23),.94,0);group.add(leg);
+    const hip=new THREE.Mesh(new THREE.SphereGeometry(slim?.19:.23,10,8),mat(suitColor,.55,.06));hip.position.y=.03;leg.add(hip);
+    const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(slim?.17:.21,.50,5,9),mat(suitColor,.55,.08));thigh.position.y=-.32;leg.add(thigh);
+    const knee=new THREE.Mesh(new THREE.SphereGeometry(slim?.145:.18,9,8),mat(accent,.48,.10));knee.scale.set(1,.82,.78);knee.position.set(0,-.60,.02);leg.add(knee);
+    const shin=new THREE.Mesh(new THREE.CapsuleGeometry(slim?.145:.18,.42,5,9),mat(suitColor,.55,.08));shin.position.y=-.88;leg.add(shin);
+    const ankle=new THREE.Mesh(new THREE.CylinderGeometry(slim?.12:.15,slim?.12:.15,.11,8),mat(spider?spiderRed:accent,.55,.05));ankle.position.y=-1.16;leg.add(ankle);
+    const bootColor=spider?(heroIndex===1?0x090a0c:0x19365b):accent;
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(slim?.27:.32,.18,.48),mat(bootColor,.48,.12));boot.position.set(0,-1.27,.11);boot.geometry.translate(0,0,.04);leg.add(boot);
+    const sole=new THREE.Mesh(new THREE.BoxGeometry(slim?.27:.32,.055,.52),mat(heroIndex===1?0x050607:0x102844,.48));sole.position.set(0,-1.38,.12);leg.add(sole);
+
     if(side<0){group.userData.leftArm=arm;group.userData.leftLeg=leg;}else{group.userData.rightArm=arm;group.userData.rightLeg=leg;}
   }
-  const emblem=new THREE.Mesh(new THREE.SphereGeometry(.105,8,8),new THREE.MeshStandardMaterial({color: heroIndex===1?0xa40d1b:0xe9e9dc,emissive:heroIndex===1?0x4a050b:0x171717}));emblem.scale.set(.65,1.4,.4);emblem.position.set(0,1.56,.53);group.add(emblem);
+
   group.userData.torso=torso;group.userData.enemy=enemy;group.userData.isHero=isHero;return group;
 }
 function createHero(){
-  game.hero=makeHumanoid(true,0);game.hero.position.set(-5,0,0);game.hero.rotation.y=Math.PI/2;scene.add(game.hero);
+  game.hero=makeHumanoid(true,0);game.hero.position.set(-5,0,0);game.hero.rotation.y=0;scene.add(game.hero);
   game.marker=new THREE.Group();game.marker.position.set(-55,0,70);scene.add(game.marker);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.12,8,28),new THREE.MeshBasicMaterial({color:0xf0b961}));ring.rotation.x=Math.PI/2;ring.position.y=.2;game.marker.add(ring);
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.03,.38,16,12,1,true),new THREE.MeshBasicMaterial({color:0xe8b664,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.y=9;game.marker.add(beam);
@@ -214,7 +271,7 @@ function updateHero(dt){
   if(hero.position.y>115){hero.position.y=115;game.velocity.y=0;}
   animateHero(dt,raw.length()>0||game.swinging);
   if(game.attackCooldown>0)game.attackCooldown-=dt;if(game.specialCooldown>0)game.specialCooldown-=dt;if(game.dodgeTime>0)game.dodgeTime-=dt;
-  const target=new THREE.Vector3(hero.position.x-Math.sin(cameraYaw)*12,hero.position.y+5.4+cameraPitch*13,hero.position.z+Math.cos(cameraYaw)*12);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(hero.position.x,hero.position.y+1.6,hero.position.z);
+  const target=new THREE.Vector3(hero.position.x-Math.sin(cameraYaw)*7.8,hero.position.y+4.0+cameraPitch*10,hero.position.z+Math.cos(cameraYaw)*7.8);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(hero.position.x,hero.position.y+1.5,hero.position.z);
 }
 function animateHero(dt,moving){const h=game.hero;h.userData.anim=(h.userData.anim||0)+dt* (moving?9:2.1);const t=h.userData.anim,amp=moving?.55:.035;for(const [limb,phase] of [[h.userData.leftArm,Math.PI],[h.userData.rightArm,0],[h.userData.leftLeg,0],[h.userData.rightLeg,Math.PI]])if(limb)limb.rotation.x=Math.sin(t+phase)*amp;
   if(game.swinging){h.userData.leftArm.rotation.x=-2.2;h.userData.rightArm.rotation.x=-2.2;}if(h.userData.attackTime>0){h.userData.attackTime-=dt;h.userData.rightArm.rotation.x=-2.4;}if(h.userData.venomTime>0){h.userData.venomTime-=dt;h.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(0x291008);});}
