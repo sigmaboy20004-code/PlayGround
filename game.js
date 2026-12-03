@@ -60,7 +60,8 @@ function renderHome(){
   $('bannerMeta').textContent=featured.subtitle.toUpperCase();
   document.querySelector('.banner-index').innerHTML=`${String(activeIndex+1).padStart(2,'0')} <span>—</span> ${String(chapters.length).padStart(2,'0')}`;
   $('heroBanner').style.setProperty('--art-color',featured.color);$('heroSilhouette').style.filter=`drop-shadow(0 0 30px ${featured.color})`;
-  $('continueBtn').innerHTML=`<span>▶</span> ${activeIndex>=chapters.length-1&&completed.includes(activeIndex)?'REPLAY FINAL CHAPTER':'CONTINUE STORY'}`;
+  const isNewGame=completed.length===0&&unlocked===1&&activeIndex===0;
+  $('continueBtn').innerHTML=`<span>▶</span> ${isNewGame?'NEW GAME':activeIndex>=chapters.length-1&&completed.includes(activeIndex)?'REPLAY FINAL CHAPTER':'CONTINUE STORY'}`;
   $('progressText').textContent=`${String(completed.length).padStart(2,'0')} / ${String(chapters.length).padStart(2,'0')} CHAPTERS`;
   $('progressFill').style.width=`${Math.round(completed.length/chapters.length*100)}%`;
   $('phaseTabs').innerHTML=phaseLabels.map((label,index)=>`<button class="phase-tab ${phaseFilter===index?'active':''}" data-phase="${index}">${label}<span>${String(phaseCount[index]||0).padStart(2,'0')}</span></button>`).join('');
@@ -159,7 +160,12 @@ function drawGame(){
 }
 
 // Input and navigation
-$('continueBtn').addEventListener('click',()=>openDetail(Math.min(unlocked-1,chapters.length-1)));
+$('continueBtn').addEventListener('click',()=>startChapter(Math.min(unlocked-1,chapters.length-1)));
+$('newGameBtn').addEventListener('click',()=>{
+  if(!confirm('Start a new game? This will erase your chapter progress and hero roster.'))return;
+  unlocked=1;completed=[];unlockedHeroes=['Iron Man'];activeHero='Iron Man';selected=0;phaseFilter=0;
+  saveProgress();stopGame();showHome();startChapter(0);showToast('New game started — the Iron Man story begins.');
+});
 $('phaseTabs').addEventListener('click',event=>{const tab=event.target.closest('[data-phase]');if(!tab)return;phaseFilter=Number(tab.dataset.phase);renderHome()});
 $('chapterGrid').addEventListener('click',event=>{const card=event.target.closest('[data-chapter]');if(card)openDetail(Number(card.dataset.chapter))});
 $('rosterGrid').addEventListener('click',event=>{const card=event.target.closest('[data-hero]');if(!card)return;activeHero=card.dataset.hero;saveProgress();renderHome();showToast(`${activeHero} selected as active operative.`)});
