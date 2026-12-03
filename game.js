@@ -245,6 +245,7 @@ function jump(){if(game.grounded){game.velocity.y=9.5;game.grounded=false;game.j
 let cameraYaw=0,cameraPitch=.12,dragging=false,lastPointer={x:0,y:0};game.direction=new THREE.Vector3(0,0,-1);let minimapTick=0;
 function bindUI(){
   $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');});
+  $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
   $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();game.input[e.code]=true;if(e.repeat)return;
     if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();}
