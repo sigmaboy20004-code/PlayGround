@@ -113,7 +113,7 @@ function spawnWave(){
   const chapter=chapters[game.chapterIndex],boss=missionIndex===chapter.missions.length-1;
   $('bossBanner').classList.toggle('hidden',!boss);if(boss)$('bossName').textContent=chapter.threat.toUpperCase();
   const count=boss?1:2+missionIndex;
-  game.enemies=Array.from({length:count},(_,i)=>({x:760+i*115,y:FLOOR-68,width:boss?65:46,height:68,hp:boss?10+missionIndex*2:3+missionIndex,maxHp:boss?10+missionIndex*2:3+missionIndex,color:boss?'#b93c43':'#566475',boss,attack:Math.random()*1.3,stun:0,dead:false}));
+  game.enemies=Array.from({length:count},(_,i)=>({x:760+i*115,y:FLOOR-(boss?68:60),width:boss?65:38,height:boss?68:60,hp:boss?10+missionIndex*2:3+missionIndex,maxHp:boss?10+missionIndex*2:3+missionIndex,color:boss?'#b93c43':'#566475',boss,attack:Math.random()*1.3,stun:0,dead:false}));
   game.allies=chapters[game.chapterIndex].team?unlockedHeroes.filter(name=>name!==game.hero).slice(0,2).map((name,i)=>({name,x:80-i*50,y:FLOOR-69,shot:0.6+i*.6})):[];
 }
 function hitEnemies(x,y,radius,damage,power=false){
@@ -143,7 +143,7 @@ function updateGame(dt){
   if(keys.KeyJ||keys.touchAttack){attack(false);keys.touchAttack=false}
   if(keys.KeyK||keys.touchPower){attack(true);keys.touchPower=false}
   for(const ally of g.allies){ally.shot-=dt;if(ally.shot<=0&&g.enemies.length){const target=g.enemies[0];target.hp-=1;target.stun=.12;g.effects.push({x:target.x,y:target.y+25,life:.18,color:'#8ddce5',radius:8});ally.shot=1.6;if(target.hp<=0){target.dead=true;g.enemies=g.enemies.filter(e=>!e.dead);if(!g.enemies.length)finishEncounter()}}}
-  for(const enemy of g.enemies){if(enemy.dead)continue;enemy.attack-=dt;enemy.stun=Math.max(0,enemy.stun-dt);if(enemy.stun>0)continue;const dx=(g.x+28)-(enemy.x+enemy.width/2);if(Math.abs(dx)>74)enemy.x+=Math.sign(dx)*Math.min(Math.abs(dx)-74,64*dt);else if(enemy.attack<=0&&g.invulnerable<=0){g.health=Math.max(0,g.health-(enemy.boss?13:7));g.invulnerable=.8;g.flash=.23;enemy.attack=1.05;updateHealth();if(g.health<=0){g.x=155;g.health=70;g.invulnerable=2;showToast('Regrouping — keep fighting!');updateHealth()}}}
+  for(const enemy of g.enemies){if(enemy.dead)continue;enemy.attack-=dt;enemy.stun=Math.max(0,enemy.stun-dt);if(enemy.stun>0)continue;const dx=(g.x+28)-(enemy.x+enemy.width/2);if(Math.abs(dx)>74)enemy.x+=Math.sign(dx)*Math.min(Math.abs(dx)-74,(enemy.boss?58:42)*dt);else if(enemy.attack<=0&&g.invulnerable<=0){g.health=Math.max(0,g.health-(enemy.boss?13:7));g.invulnerable=.8;g.flash=.23;enemy.attack=1.05;updateHealth();if(g.health<=0){g.x=155;g.health=70;g.invulnerable=2;showToast('Regrouping — keep fighting!');updateHealth()}}}
   for(const effect of g.effects)effect.life-=dt;g.effects=g.effects.filter(effect=>effect.life>0);if(g.attack>0&&Math.random()<.3)g.effects.push({x:g.x+g.facing*70,y:g.y+32,life:.12,color:'#fff',radius:16});
 }
 function drawFighter(c,hero,g,x,y){
@@ -196,9 +196,11 @@ function drawFighter(c,hero,g,x,y){
     c.fillStyle=name==='Thor'?'#d8dfe8':'#171a20';c.beginPath();c.arc(25,11,12,Math.PI,Math.PI*2);c.fill();
     c.fillStyle='#f6f7fb';c.fillRect(29,13,4,2);
   }
-  // The striking arm extends through the entire attack beat; the bright fist makes every punch readable.
+  // A bent leading arm rotates forward before the clean, bright-fist extension.
   const shoulderX=35,shoulderY=33;
-  c.strokeStyle=armor;c.lineWidth=10;c.beginPath();c.moveTo(shoulderX,shoulderY);c.lineTo(43+reach*.35,36);c.lineTo(50+reach,34);c.stroke();
+  const windup=punch>.72?-Math.sin((punch-.72)/.28*Math.PI)*7:0;
+  c.strokeStyle=armor;c.lineWidth=10;c.beginPath();c.moveTo(shoulderX,shoulderY);c.quadraticCurveTo(39+windup,43-windup*.15,43+reach*.35,36);c.lineTo(50+reach,34);c.stroke();
+  c.strokeStyle=gold;c.lineWidth=3;c.beginPath();c.moveTo(43+reach*.35,36);c.lineTo(50+reach,34);c.stroke();
   c.fillStyle=gold;c.beginPath();c.arc(50+reach,34,6.2,0,Math.PI*2);c.fill();
   if(punch>.1){
     c.strokeStyle='rgba(255,244,197,.8)';c.lineWidth=2;c.beginPath();c.moveTo(52+reach,27);c.lineTo(59+reach,25);c.moveTo(53+reach,41);c.lineTo(61+reach,43);c.stroke();
@@ -221,7 +223,24 @@ function drawGame(){
   c.fillStyle=accent;c.globalAlpha=.16;c.fillRect(890,238,215,300);c.globalAlpha=1;c.strokeStyle=`${accent}66`;c.lineWidth=4;c.strokeRect(890,238,215,300);
   for(const effect of game.effects){c.globalAlpha=Math.min(1,effect.life*2.7);c.strokeStyle=effect.color;c.fillStyle=`${effect.color}22`;c.lineWidth=5;c.beginPath();c.arc(effect.x,effect.y,effect.radius*(1.15-effect.life),0,Math.PI*2);c.fill();c.stroke()}c.globalAlpha=1;
   for(const ally of game.allies){c.fillStyle='#557d8e';c.fillRect(ally.x,ally.y+14,25,48);c.fillStyle='#c89c72';c.beginPath();c.arc(ally.x+12,ally.y+6,11,0,Math.PI*2);c.fill();c.fillStyle='#d9edf0';c.font='11px Arial';c.fillText(ally.name,ally.x-10,ally.y-7)}
-  for(const enemy of game.enemies){c.fillStyle=enemy.boss?'#4d2028':'#303a47';c.fillRect(enemy.x,enemy.y+17,enemy.width,enemy.height-17);c.fillStyle=enemy.color;c.beginPath();c.arc(enemy.x+enemy.width/2,enemy.y+12,enemy.boss?18:14,0,Math.PI*2);c.fill();c.fillStyle='#e7e9ed';c.fillRect(enemy.x+10,enemy.y+10,4,3);c.fillRect(enemy.x+enemy.width-14,enemy.y+10,4,3);c.fillStyle='#11151b';c.fillRect(enemy.x,enemy.y-13,enemy.width,5);c.fillStyle=enemy.boss?'#e34949':'#d7ad60';c.fillRect(enemy.x,enemy.y-13,enemy.width*(enemy.hp/enemy.maxHp),5);c.fillStyle=accent;c.globalAlpha=.28;c.beginPath();c.moveTo(enemy.x+enemy.width/2,enemy.y+enemy.height);c.lineTo(enemy.x+enemy.width/2-24,FLOOR);c.lineTo(enemy.x+enemy.width/2+24,FLOOR);c.fill();c.globalAlpha=1}
+  for(const enemy of game.enemies){
+    const ex=enemy.x,ey=enemy.y,w=enemy.width,h=enemy.height,center=ex+w/2;
+    const attack=enemy.attack<.28?Math.sin(enemy.attack/.28*Math.PI):0;
+    c.lineCap='round';c.lineJoin='round';
+    // Slender torso, narrow legs, and a slightly oversized head keep normal criminals small and readable.
+    c.strokeStyle='#171c23';c.lineWidth=enemy.boss?10:6;c.beginPath();c.moveTo(center-4,ey+h*.68);c.lineTo(center-7,ey+h);c.moveTo(center+4,ey+h*.68);c.lineTo(center+7,ey+h);c.stroke();
+    c.fillStyle=enemy.boss?'#4d2028':'#303a47';c.beginPath();c.moveTo(center-w*.22,ey+h*.28);c.lineTo(center+w*.22,ey+h*.28);c.lineTo(center+w*.18,ey+h*.73);c.lineTo(center-w*.18,ey+h*.73);c.closePath();c.fill();
+    c.fillStyle=enemy.color;c.beginPath();c.arc(center,ey+10,enemy.boss?18:10,0,Math.PI*2);c.fill();
+    c.fillStyle='#d0a783';c.fillRect(center-(enemy.boss?9:6),ey+14,enemy.boss?18:12,3);
+    c.fillStyle='#e7e9ed';c.fillRect(center-(enemy.boss?10:6),ey+7,enemy.boss?5:3,2);c.fillRect(center+(enemy.boss?5:3),ey+7,enemy.boss?5:3,2);
+    // Visible relaxed and striking arms, with a bent forearm and a clear fist.
+    c.strokeStyle=enemy.boss?'#4d2028':'#303a47';c.lineWidth=enemy.boss?9:5;
+    c.beginPath();c.moveTo(center-w*.20,ey+h*.34);c.lineTo(center-w*.43,ey+h*.55);c.lineTo(center-w*.36-attack*5,ey+h*.65+attack*2);c.stroke();
+    c.beginPath();c.moveTo(center+w*.20,ey+h*.34);c.lineTo(center+w*.40,ey+h*.49+attack*4);c.lineTo(center+w*.43+attack*(enemy.boss?24:18),ey+h*.54-attack*8);c.stroke();
+    c.fillStyle='#d0a783';c.beginPath();c.arc(center+w*.43+attack*(enemy.boss?24:18),ey+h*.54-attack*8,enemy.boss?6:4,0,Math.PI*2);c.fill();
+    c.fillStyle='#11151b';c.fillRect(ex,ey-13,w,5);c.fillStyle=enemy.boss?'#e34949':'#d7ad60';c.fillRect(ex,ey-13,w*(enemy.hp/enemy.maxHp),5);
+    c.fillStyle=accent;c.globalAlpha=.28;c.beginPath();c.moveTo(center,ey+h);c.lineTo(center-24,FLOOR);c.lineTo(center+24,FLOOR);c.fill();c.globalAlpha=1;
+  }
   const hero=heroStyle(game.hero),hx=game.x,hy=game.y;c.save();if(game.facing<0){c.translate(hx+50,0);c.scale(-1,1);c.translate(-hx,0)}if(game.flash>0)c.globalAlpha=.5;
   c.fillStyle='#07090c66';c.beginPath();c.ellipse(hx+25,FLOOR+3,31,7,0,0,Math.PI*2);c.fill();
   drawFighter(c,hero,game,hx,hy);
