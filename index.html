@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090c11" />
+  <title>Marvel Cinematic Universe — Story Mode</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Marvel story mode home"><span class="brand-mark">M</span><span class="brand-copy">MARVEL <i>CINEMATIC UNIVERSE</i></span></a>
+      <div class="top-center"><span class="live-dot"></span> STORY MODE <span class="top-divider">/</span> <span id="eraLabel">PHASE ONE</span></div>
+      <div class="profile"><span class="profile-name">PLAYER ONE</span><span class="profile-avatar">01</span></div>
+    </header>
+
+    <main>
+      <section id="homeScreen" class="home-screen">
+        <div class="hero-banner" id="heroBanner">
+          <div class="banner-art"><div class="sun-halo"></div><div class="cityline"></div><div class="hero-silhouette" id="heroSilhouette"><span></span></div><div class="banner-grain"></div></div>
+          <div class="banner-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span><span id="bannerKicker">THE BEGINNING</span></div>
+            <h1 id="bannerTitle">A WORLD<br><em>AWAKENS.</em></h1>
+            <p id="bannerDesc">One hero. One impossible choice. The story starts here.</p>
+            <button id="continueBtn" class="primary-btn"><span>▶</span> BEGIN YOUR STORY</button>
+          </div>
+          <div class="banner-meta"><span>01</span><i></i><span id="bannerMeta">THE FIRST ARMOR</span></div>
+          <div class="banner-index">01 <span>—</span> 24</div>
+        </div>
+
+        <section class="timeline-section">
+          <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> THE INFINITY SAGA</div><h2>CHOOSE YOUR <em>CHAPTER</em></h2></div><div class="timeline-progress"><span id="progressText">01 / 24 CHAPTERS</span><div class="progress-track"><i id="progressFill"></i></div></div></div>
+          <div class="phase-tabs" id="phaseTabs"></div>
+          <div class="timeline-wrap"><div class="timeline-line"></div><div class="chapter-grid" id="chapterGrid"></div></div>
+        </section>
+
+        <section class="roster-section">
+          <div class="section-heading roster-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR ALLIANCE</div><h2>HERO <em>ROSTER</em></h2></div><div class="roster-caption">UNLOCKED OPERATIVES <span id="rosterCount">01</span></div></div>
+          <div id="rosterGrid" class="roster-grid"></div>
+        </section>
+      </section>
+
+      <section id="detailScreen" class="detail-screen hidden">
+        <button id="backBtn" class="back-btn">← <span>ALL CHAPTERS</span></button>
+        <div id="detailBackdrop" class="detail-backdrop"><div class="detail-art-glow"></div><div class="detail-landscape"></div><div class="detail-figure"></div></div>
+        <div class="detail-content">
+          <div class="eyebrow"><span class="eyebrow-line"></span><span id="detailPhase">PHASE ONE · 2008</span></div>
+          <h1 id="detailTitle">IRON MAN</h1>
+          <div class="detail-subtitle" id="detailSubtitle">THE FIRST ARMOR</div>
+          <div class="detail-summary" id="detailSummary"></div>
+          <div class="detail-facts"><div><span>LOCATION</span><b id="detailLocation"></b></div><div><span>THREAT</span><b id="detailThreat"></b></div><div><span>MISSIONS</span><b id="detailMissions"></b></div></div>
+          <div class="detail-actions"><button id="playChapterBtn" class="primary-btn"><span>▶</span> PLAY CHAPTER</button><div class="chapter-status" id="chapterStatus"></div></div>
+        </div>
+        <div class="mission-panel"><div class="mission-panel-head"><div><div class="eyebrow">FIELD BRIEFING</div><h3>MISSION LOG</h3></div><span id="missionCounter">03 OBJECTIVES</span></div><div id="missionList" class="mission-list"></div></div>
+        <div class="detail-bottom"><div class="conversation-card"><div class="eyebrow">INCOMING TRANSMISSION</div><p id="detailQuote"></p><span id="detailSpeaker"></span></div><div class="chapter-nav"><button id="prevChapter" aria-label="Previous chapter">←</button><span id="chapterPosition">01 / 24</span><button id="nextChapter" aria-label="Next chapter">→</button></div></div>
+      </section>
+
+      <section id="gameScreen" class="game-screen hidden">
+        <div class="game-topbar"><button id="exitGame" class="back-btn">← <span>EXIT MISSION</span></button><div class="game-chapter-label"><span class="live-dot"></span><span id="gameChapter"></span></div><div class="game-score">THREAT LEVEL <b id="threatLevel">01</b></div></div>
+        <div class="game-stage-wrap">
+          <canvas id="gameCanvas" width="1200" height="650" aria-label="Playable superhero mission arena"></canvas>
+          <div class="hud-top"><div class="hud-objective"><span class="objective-icon">✦</span><div><small>ACTIVE OBJECTIVE</small><b id="objectiveText">CLEAR THE PERIMETER</b></div></div><div class="hud-team" id="teamHud"></div></div>
+          <div class="boss-banner hidden" id="bossBanner"><span>⚠ MAJOR THREAT</span><b id="bossName"></b></div>
+          <div class="mission-toast" id="missionToast"><span class="toast-icon">◈</span><span id="toastText">Mission start</span></div>
+          <div class="stage-bottom"><div class="health-wrap"><div class="health-label"><span id="playerName">IRON MAN</span><span><b id="healthNum">100</b> / 100</span></div><div class="health-track"><i id="healthBar"></i></div><div class="controls-hint"><kbd>A</kbd><kbd>D</kbd> MOVE <kbd>W</kbd> JUMP <kbd>J</kbd> STRIKE <kbd>K</kbd> POWER <kbd>TAB</kbd> SWITCH</div></div><div class="stage-ability"><div class="ability-icon" id="abilityIcon">✦</div><div><small id="abilityType">ARC BLAST</small><b>POWER ATTACK</b></div><span>K</span></div></div>
+          <div class="touch-controls"><button data-control="left">◀</button><button data-control="jump">▲</button><button data-control="right">▶</button><button data-control="attack">✦</button><button data-control="power">⚡</button></div>
+          <div id="winOverlay" class="win-overlay hidden"><div class="win-card"><div class="win-icon">✦</div><div class="eyebrow">OBJECTIVE COMPLETE</div><h2 id="winTitle">MISSION CLEAR</h2><p id="winCopy"></p><div class="win-reward"><span>CHAPTER PROGRESS</span><b id="winProgress">01 / 03</b></div><button id="winContinue" class="primary-btn">CONTINUE <span>→</span></button></div></div>
+        </div>
+        <div class="game-footer"><span>MARVEL CINEMATIC UNIVERSE <i>STORY MODE</i></span><span>TEAM LINK <b id="teamLink">SOLO</b></span><span id="gameTip">Defeat enemies to secure the area.</span></div>
+      </section>
+    </main>
+    <div id="toast" class="toast hidden"></div>
+    <footer class="site-footer"><span>AN ORIGINAL FAN-MADE STORY MODE EXPERIENCE</span><span>INSPIRED BY THE MARVEL CINEMATIC UNIVERSE</span></footer>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
