@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const $ = (id) => document.getElementById(id);
-const ui = Object.fromEntries(['game','minimap','big-map','loading','error-panel','toast','mission-title','mission-copy','mission-label','mission-step','mission-bar','distance','objective-marker','district','hero-name','hero-suit','character-avatar','health-fill','health-text','power-fill','power-label','power-note','activity-name','activity-count','combat-banner','enemy-count','interaction-prompt','dialogue','speaker','dialogue-text','dialogue-next','pause-screen','menu-screen','map-screen','controls-hint','touch-controls'].map(id => [id, $(id)]));
+const ui = Object.fromEntries(['game','minimap','big-map','loading','error-panel','toast','mission-title','mission-copy','mission-label','mission-step','mission-bar','distance','objective-marker','district','hero-name','hero-suit','character-avatar','health-fill','health-text','power-fill','power-label','power-note','activity-name','activity-count','combat-banner','enemy-count','interaction-prompt','dialogue','speaker','dialogue-text','dialogue-next','pause-screen','menu-screen','map-screen','controls-hint','touch-controls','next-chapter'].map(id => [id, $(id)]));
 
 let renderer, scene, camera, clock;
 
@@ -38,7 +38,7 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null };
-const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -220,6 +220,7 @@ function createHero(){
 function createActors(){
   // Companion at the opening story signal.
   const companion=makeHumanoid(true,1);companion.position.set(-50,0,68);companion.rotation.y=-.5;scene.add(companion);world.people.push({mesh:companion,kind:'companion',phase:Math.random()*7,home:companion.position.clone(),speed:0});game.partner=companion;
+  game.partnerWebLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x151515,linewidth:2}));scene.add(game.partnerWebLine);game.partnerWebLine.visible=false;
   // Keep the crowd lighter for performance while spacing civilians along the
   // sidewalk/street grid instead of clustering them together.
   let pedestrianCount=0;
@@ -266,13 +267,20 @@ function createPickups(){
   spots.forEach((s,i)=>{const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.09,8,22),new THREE.MeshStandardMaterial({color:0xe7bd72,emissive:0x7d4d19,emissiveIntensity:.8}));ring.rotation.x=Math.PI/2;g.add(ring);const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.36),mat(0xece3c8,.3,.2));crystal.position.y=.5;g.add(crystal);g.position.set(s[0],1.2,s[1]);scene.add(g);world.pickups.push({mesh:g,active:true,index:i});});
 }
 function showToast(message){ui.toast.textContent=message;ui.toast.classList.add('show');game.toastTimer=2.7;}
-function setObjective(index){game.objective=index;game.missionComplete=false;game.combat=false;ui['mission-bar'].style.width=(index*33)+'%';ui['mission-step'].textContent=index<3?`OBJECTIVE 0${index+1} / 03`:'CHAPTER COMPLETE';
+function setObjective(index){
+  game.objective=index;game.missionComplete=false;game.combat=false;
+  ui['mission-bar'].style.width=(index===4?0:index===5?100:Math.min(index*33,100))+'%';
+  ui['mission-step'].textContent=index<3?`OBJECTIVE 0${index+1} / 03`:index===4?'OBJECTIVE 01 / 01':'CHAPTER COMPLETE';
+  ui['next-chapter'].classList.toggle('show',index===3);
   if(index===0){ui['mission-label'].textContent='STORY • CHAPTER 01';ui['mission-title'].innerHTML='A CITY THAT<br>NEVER SLEEPS';ui['mission-copy'].textContent='Head to the signal and check in with Miles.';ui['objective-marker'].style.display='block';game.marker.position.set(-55,0,70);game.marker.userData.kind='meet';}
   else if(index===1){ui['mission-label'].textContent='STORY • CHAPTER 01';ui['mission-title'].innerHTML='A DISTURBANCE<br>IN THE GRID';ui['mission-copy'].textContent='Stop the crew causing trouble near Times Square.';ui['objective-marker'].style.display='block';game.marker.position.set(-72,0,85);game.marker.userData.kind='crime';startCrime(-72,85,true);}
   else if(index===2){ui['mission-label'].textContent='STORY • CHAPTER 01';ui['mission-title'].innerHTML='FOLLOW THE<br>STRANGE SIGNAL';ui['mission-copy'].textContent='Recover the signal relay in Central Park.';ui['objective-marker'].style.display='block';game.marker.position.set(91,0,-46);game.marker.userData.kind='relay';}
-  else{ui['mission-label'].textContent='STORY • CHAPTER 01 COMPLETE';ui['mission-title'].innerHTML='THE CITY IS<br>IN GOOD HANDS';ui['mission-copy'].textContent='Explore freely, stop crimes, and find the hidden relays.';ui['objective-marker'].style.display='none';game.missionComplete=true;showToast('CHAPTER COMPLETE • FREE ROAM UNLOCKED');}
+  else if(index===3){ui['mission-label'].textContent='STORY • CHAPTER 01 COMPLETE';ui['mission-title'].innerHTML='THE CITY IS<br>IN GOOD HANDS';ui['mission-copy'].textContent='Explore freely, stop crimes, and find the hidden relays.';ui['objective-marker'].style.display='none';game.missionComplete=true;showToast('CHAPTER COMPLETE • FREE ROAM UNLOCKED');}
+  else if(index===4){ui['mission-label'].textContent='STORY • CHAPTER 02';ui['mission-title'].innerHTML='THE SIGNAL<br>RETURNS';ui['mission-copy'].textContent='Track the unexplained transmission to the Financial District.';ui['objective-marker'].style.display='block';game.marker.position.set(145,0,-132);game.marker.userData.kind='signal';showToast('CHAPTER 02 • SIGNAL UNKNOWN');}
+  else{ui['mission-label'].textContent='STORY • CHAPTER 02 COMPLETE';ui['mission-title'].innerHTML='A NEW THREAD<br>TO FOLLOW';ui['mission-copy'].textContent='The signal is moving again. The city still needs you.';ui['objective-marker'].style.display='none';game.missionComplete=true;showToast('CHAPTER 02 COMPLETE');}
   updatePauseStats();
 }
+function advanceChapter(){if(game.objective===3&&!game.paused)setObjective(4);}
 function startCrime(x,z,story=false){
   if(game.combat)return;game.combat=true;game.crimeStory=story;ui['combat-banner'].classList.add('show');ui['activity-name'].textContent='ACTIVE CRIME';
   for(let i=0;i<3;i++){const m=makeHumanoid(false,0,true);m.position.set(x+(Math.random()-.5)*8,0,z+(Math.random()-.5)*8);scene.add(m);world.enemies.push({mesh:m,hp:3,attack:1+Math.random()*1.5,stun:0,story});}
@@ -283,8 +291,8 @@ function damageEnemy(enemy,amount=1){if(enemy.stun>0)return;enemy.hp-=amount;ene
   if(game.combat&&world.enemies.length===0){game.combat=false;ui['combat-banner'].classList.remove('show');game.crimeCount++;$('crimes-stopped').textContent=game.crimeCount;ui['activity-name'].textContent='CITY PATROL';showToast('THREAT NEUTRALIZED • +120 XP');if(game.crimeStory){game.crimeStory=false;setTimeout(()=>setObjective(2),900);} }
 }
 function dialogue(lines,speaker='PETER'){game.dialogueLines=lines;game.dialogueIndex=0;ui.speaker.textContent=speaker;ui['dialogue-text'].textContent=lines[0];ui.dialogue.classList.add('visible');game.paused=true;}
-function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if(game.objective===0){game.metMiles=true;switchHero(false);setObjective(1);showToast('MILES JOINED YOU • YOU ARE NOW PLAYING AS MILES');}return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];}
-function nearestAnchor(){let best=null,bestD=88;const p=game.hero.position;for(const b of world.buildings){const x=THREE.MathUtils.clamp(p.x,b.x-b.w*.48,b.x+b.w*.48),z=THREE.MathUtils.clamp(p.z,b.z-b.d*.48,b.z+b.d*.48),pt=new THREE.Vector3(x,b.h+1,z),d=pt.distanceTo(p);if(d<bestD&&pt.y>p.y+2){best=pt;bestD=d;}}return best;}
+function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if(game.objective===0){game.metMiles=true;switchHero(false);setObjective(1);showToast('MILES JOINED YOU • YOU ARE NOW PLAYING AS MILES');}else if(game.objective===4){setObjective(5);}return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];}
+function nearestAnchor(from=game.hero.position,requireAbove=true){let best=null,bestD=88;for(const b of world.buildings){const x=THREE.MathUtils.clamp(from.x,b.x-b.w*.48,b.x+b.w*.48),z=THREE.MathUtils.clamp(from.z,b.z-b.d*.48,b.z+b.d*.48),pt=new THREE.Vector3(x,b.h+1,z),d=pt.distanceTo(from);if(d<bestD&&(!requireAbove||pt.y>from.y+2)){best=pt;bestD=d;}}return best;}
 function beginSwing(){if(game.swinging)return;const anchor=nearestAnchor();if(!anchor){showToast('NO BUILDING IN WEB RANGE');return;}game.swinging=true;game.anchor=anchor;game.ropeLength=THREE.MathUtils.clamp(anchor.distanceTo(game.hero.position),15,31);game.grounded=false;game.velocity.y=Math.max(game.velocity.y,2);}
 function endSwing(){game.swinging=false;game.anchor=null;ui['power-note'].textContent='READY';}
 function webZip(){const anchor=nearestAnchor();if(!anchor)return showToast('NO WEB ANCHOR IN RANGE');const d=anchor.clone().sub(game.hero.position).normalize();game.velocity.addScaledVector(d,27);game.velocity.y+=5;game.grounded=false;game.focus=Math.max(0,game.focus-8);showToast('WEB ZIP');}
@@ -312,6 +320,7 @@ function switchHero(showMessage=true){
 }
 function interact(){const p=game.hero.position;if(game.objective===0&&p.distanceTo(new THREE.Vector3(-50,0,68))<8){dialogue(['Miles: You made it. The signal bounced off every tower between here and the park.','Peter: Then we start with the source. Keep your comms open.','Miles: Always. And hey — try not to swing through the food carts this time.']);return;}
   if(game.objective===2&&p.distanceTo(game.marker.position)<8){game.objective=3;setObjective(3);game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;dialogue(['Peter: Relay is secure. This signal is not from any city network.','Miles: Copy that. I will trace it from my end. Whatever it is, we will handle it together.'],'MILES & PETER');return;}
+  if(game.objective===4&&p.distanceTo(game.marker.position)<10){dialogue(['Miles: I found the transmission source. It is not broadcasting from a fixed location.','Peter: Then it is moving. Keep tracking it — I am right behind you.','Miles: Got it. The signal just jumped again. We have a new lead.'],'MILES & PETER');return;}
   if(p.distanceTo(game.marker.position)<10&&game.objective===1&&world.enemies.length===0)showToast('AREA CLEAR • KEEP LOOKING');else showToast('NOTHING TO INTERACT WITH HERE');}
 function updateHeroUI(){const h=heroes[game.heroIndex];ui['health-fill'].style.width=game.health+'%';ui['health-text'].textContent=Math.round(game.health);ui['power-fill'].style.width=game.focus+'%';ui['power-note'].textContent=game.specialCooldown>0?'CHARGING':'READY';}
 function updatePauseStats(){$('pause-progress').textContent=Math.min(game.objective,3)*33+'%';}
@@ -323,7 +332,7 @@ function bindUI(){
   $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');});
   $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
   document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
-  $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);
+  $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();game.input[e.code]=true;if(e.repeat)return;
     if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();}
     if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC'&&game.started&&!game.combat)startCrime(game.hero.position.x+Math.sin(game.hero.rotation.y)*10,game.hero.position.z+Math.cos(game.hero.rotation.y)*10,false);
@@ -368,15 +377,38 @@ function animateHero(dt,moving){const h=game.hero;h.userData.anim=(h.userData.an
 }
 function updatePartnerMovement(partner,follow,dt){
   const gap=follow.distanceTo(partner.position);
-  if(gap>3){const to=follow.sub(partner.position).setY(0);if(to.length()>0){to.normalize();partner.position.addScaledVector(to,Math.min(gap-1.8,dt*7));partner.rotation.y=Math.atan2(to.x,to.z);animateActor(partner,game.time,1);}}
+  if(gap>3){const to=follow.sub(partner.position).setY(0);if(to.length()>0){to.normalize();partner.position.addScaledVector(to,Math.min(gap-1.8,dt*7));partner.rotation.y=Math.atan2(to.x,to.z);}}
+  animateActor(partner,game.time,1);
+}
+function updatePartnerSwing(partner,dt){
+  const travel=new THREE.Vector3(game.velocity.x,0,game.velocity.z);
+  if(travel.lengthSq()<.5)travel.set(Math.sin(game.hero.rotation.y),0,Math.cos(game.hero.rotation.y));
+  travel.normalize();
+  const target=game.hero.position.clone().addScaledVector(travel,7.5);
+  target.y+=2.2+Math.sin(game.time*5)*.35;
+  target.x=THREE.MathUtils.clamp(target.x,-CITY+5,CITY+3);
+  target.z=THREE.MathUtils.clamp(target.z,-CITY+5,CITY-5);
+  partner.position.lerp(target,1-Math.pow(.002,dt));
+  partner.rotation.y=Math.atan2(travel.x,travel.z);
+  animateActor(partner,game.time,1.8);
+  if(partner.userData.leftArm)partner.userData.leftArm.rotation.x=-2.2;
+  if(partner.userData.rightArm)partner.userData.rightArm.rotation.x=-2.2;
+  if(partner.userData.leftLeg)partner.userData.leftLeg.rotation.x=.45;
+  if(partner.userData.rightLeg)partner.userData.rightLeg.rotation.x=-.45;
+  const anchor=nearestAnchor(partner.position,false);
+  if(anchor){game.partnerWebLine.visible=true;game.partnerWebLine.geometry.setFromPoints([partner.position.clone().add(new THREE.Vector3(0,2.1,0)),anchor]);}
+  else game.partnerWebLine.visible=false;
 }
 function updateWorld(dt){
   game.time+=dt;game.marker.userData.glyph.rotation.y+=dt*1.1;game.marker.userData.glyph.position.y=17+Math.sin(game.time*2)*.5;
   const partner=game.partner;
   if(partner?.parent&&game.metMiles){
-    const sideOffset=new THREE.Vector3(Math.cos(game.hero.rotation.y)*2.4,0,-Math.sin(game.hero.rotation.y)*2.4);
-    const follow=game.hero.position.clone().add(sideOffset);
-    updatePartnerMovement(partner,follow,dt);
+    if(!game.swinging){
+      game.partnerWebLine.visible=false;
+      const sideOffset=new THREE.Vector3(Math.cos(game.hero.rotation.y)*2.4,0,-Math.sin(game.hero.rotation.y)*2.4);
+      const follow=game.hero.position.clone().add(sideOffset);
+      updatePartnerMovement(partner,follow,dt);
+    }
     if(world.enemies.length){
       let nearest=null,best=9;
       for(const e of world.enemies){const d=e.mesh.position.distanceTo(partner.position);if(d<best){best=d;nearest=e;}}
@@ -384,6 +416,7 @@ function updateWorld(dt){
     }
     if(partner.userData.partnerCooldown>0)partner.userData.partnerCooldown-=dt;
     partner.userData.rightArm.rotation.x*=partner.userData.partnerCooldown>0?1:.9;
+    if(game.swinging)updatePartnerSwing(partner,dt);
   }
   for(const p of world.people){if(p.kind==='companion'){continue;}p.phase+=dt*p.speed*.22;
     const spread=p.kind==='pedestrian'?2.8:1.8;
@@ -402,7 +435,7 @@ function updateWorld(dt){
     let nearest=world.enemies[0],best=Infinity;
     for(const enemy of world.enemies){const distance=enemy.mesh.position.distanceTo(game.hero.position);if(distance<best){best=distance;nearest=enemy;}}
     target=nearest.mesh.position;targetLabel='CRIMINAL';
-  }else if(game.objective===1){targetLabel='AREA CLEAR';}else if(game.objective===2){targetLabel='FIND RELAY';}
+  }else if(game.objective===1){targetLabel='AREA CLEAR';}else if(game.objective===2){targetLabel='FIND RELAY';}else if(game.objective===4){targetLabel='TRACE SIGNAL';}
   const d=game.hero.position.distanceTo(target);ui.distance.textContent=Math.round(d);
   const proj=target.clone().add(new THREE.Vector3(0,18,0)).project(camera);
   let screenX=proj.x,screenY=proj.y;
@@ -412,7 +445,8 @@ function updateWorld(dt){
   ui['objective-marker'].style.left=screenX+'px';ui['objective-marker'].style.top=screenY+'px';ui['objective-marker'].style.opacity='1';
   ui['objective-marker'].querySelector('.marker-label').textContent=targetLabel;
   ui['objective-marker'].classList.toggle('criminal-marker',world.enemies.length>0);
-  const near=game.hero.position.distanceTo(new THREE.Vector3(-50,0,68))<8&&game.objective===0||game.hero.position.distanceTo(game.marker.position)<8&&game.objective===2;ui['interaction-prompt'].classList.toggle('show',near);
+  const near=game.hero.position.distanceTo(new THREE.Vector3(-50,0,68))<8&&game.objective===0||game.hero.position.distanceTo(game.marker.position)<8&&(game.objective===2||game.objective===4);ui['interaction-prompt'].classList.toggle('show',near);
+  if(game.objective===4)ui['interaction-prompt'].lastElementChild.textContent='TRACE SIGNAL';else ui['interaction-prompt'].lastElementChild.textContent='INTERACT';
   const block=Math.round(game.hero.position.x/GRID),district=game.hero.position.x>45&&game.hero.position.x<135?'CENTRAL PARK':Math.abs(game.hero.position.x+55)<48&&Math.abs(game.hero.position.z-70)<38?'TIMES SQUARE':Math.abs(game.hero.position.x)>155?'WATERFRONT':Math.abs(game.hero.position.z)>150?'UPPER MANHATTAN':Math.abs(block)<2?'MIDTOWN':'CHELSEA';ui.district.textContent=district;
   if(game.toastTimer>0){game.toastTimer-=dt;if(game.toastTimer<=0)ui.toast.classList.remove('show');}
   updateHeroUI();minimapTick-=dt;if(minimapTick<=0){minimapTick=.25;drawMap(ui.minimap,false);if(!ui['map-screen'].classList.contains('hidden'))drawMap($('big-map'),true);}
@@ -425,7 +459,7 @@ function drawMap(canvas,large){if(!canvas)return;const ctx=canvas.getContext('2d
   ctx.fillStyle='#303b3c';for(let g=-5;g<=5;g++){let a=point(g*GRID,-CITY),b=point(g*GRID,CITY);ctx.fillRect(a[0]-2,0,4,h);a=point(-CITY,g*GRID);b=point(CITY,g*GRID);ctx.fillRect(0,a[1]-2,w,4);}
   if(world.park){const a=point(world.park.x-world.park.w/2,world.park.z-world.park.d/2),b=point(world.park.x+world.park.w/2,world.park.z+world.park.d/2);ctx.fillStyle='#526c55';ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);}
   ctx.fillStyle='#66716e';for(const b of world.buildings){const a=point(b.x-b.w/2,b.z-b.d/2),q=point(b.x+b.w/2,b.z+b.d/2);if(q[0]<0||q[1]<0||a[0]>w||a[1]>h)continue;ctx.fillRect(a[0],a[1],Math.max(1,q[0]-a[0]),Math.max(1,q[1]-a[1]));}
-  if(game.objective<3){const p=point(game.marker.position.x,game.marker.position.z);ctx.beginPath();ctx.fillStyle='#efb963';ctx.arc(p[0],p[1],large?6:4,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffe2ad';ctx.lineWidth=1;ctx.stroke();}
+  if(game.objective<3||game.objective===4){const p=point(game.marker.position.x,game.marker.position.z);ctx.beginPath();ctx.fillStyle='#efb963';ctx.arc(p[0],p[1],large?6:4,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffe2ad';ctx.lineWidth=1;ctx.stroke();}
   for(const e of world.enemies){const p=point(e.mesh.position.x,e.mesh.position.z);ctx.fillStyle='#ea6758';ctx.beginPath();ctx.arc(p[0],p[1],large?4:2.5,0,Math.PI*2);ctx.fill();}
   for(const item of world.pickups)if(item.active){const p=point(item.mesh.position.x,item.mesh.position.z);ctx.fillStyle='#f0eee3';ctx.fillRect(p[0]-1,p[1]-1,2,2);}
   const p=point(game.hero.position.x,game.hero.position.z);ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(-game.hero.rotation.y);ctx.fillStyle='#71d9e3';ctx.strokeStyle='#e7ffff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-(large?7:5));ctx.lineTo(5,5);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
