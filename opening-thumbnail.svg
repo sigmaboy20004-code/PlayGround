@@ -18,7 +18,7 @@
   <g fill="none" stroke="#f1f2df" stroke-width="7" stroke-linecap="round">
     <path d="M0 0q278 42 512 286"/><path d="M1280 0Q1000 38 774 306"/><path d="M512 286q-58-82-138-63"/><path d="M774 306q62-76 142-55"/>
   </g>
-  <g transform="translate(430 175) rotate(-18)">
+  <g id="peterHero" transform="translate(430 175) rotate(-18)">
     <path d="M0 170q22-94 122-96 78 6 104 88l-28 134H26z" fill="url(#peterSuit)" stroke="#0b141b" stroke-width="11"/>
     <path d="M44 291 95 278l-8 145-68 8zm116-11 44 5 28 151-66 5z" fill="#173c64" stroke="#0b141b" stroke-width="10"/>
     <path d="M40 184-70 274l-38 88 46 24 75-89 62-64M190 182l92 74 85 89-39 34-100-75-67-58" fill="url(#peterSuit)" stroke="#0b141b" stroke-width="15" stroke-linejoin="round"/>
@@ -26,7 +26,7 @@
     <path d="M63 38 93 19l18 27-42 31zm98-22 31 20-7 43-40-22z" fill="#edf3ed" stroke="#dce7df" stroke-width="5"/>
     <path d="M76 123q42 38 84-2" fill="none" stroke="#edf0e5" stroke-width="8"/>
   </g>
-  <g transform="translate(720 225) rotate(17)">
+  <g id="milesHero" transform="translate(720 225) rotate(17)">
     <path d="M0 160q22-86 105-92 76 2 106 82l-24 128H26z" fill="url(#milesSuit)" stroke="#080d10" stroke-width="11"/>
     <path d="M38 278 88 268l-2 145-68 8zm112-12 43 8 27 145-66 8z" fill="#15191a" stroke="#080d10" stroke-width="10"/>
     <path d="M36 176-72 258l-40 91 48 20 74-83 67-60M180 166l96 69 83 91-41 31-99-71-64-54" fill="#111619" stroke="#080d10" stroke-width="15" stroke-linejoin="round"/>
@@ -34,6 +34,36 @@
     <path d="M52 36 82 18l17 26-40 28zm91-19 30 20-7 40-39-20z" fill="#edf3ed" stroke="#dce7df" stroke-width="5"/>
     <path d="M51 154q54 52 109 2l20 34-74 51-74-45z" fill="#a91c31"/>
   </g>
+  <style>
+    @keyframes swingPeter { 0%,18% { transform: translate(230px,175px) scale(.72) rotate(-18deg); } 38%,55% { transform: translate(360px,250px) scale(.72) rotate(12deg); } 72%,100% { transform: translate(360px,250px) scale(.72) rotate(12deg); } }
+    @keyframes swingMiles { 0%,18% { transform: translate(730px,190px) scale(.72) rotate(17deg); } 38%,55% { transform: translate(650px,250px) scale(.72) rotate(-14deg); } 72%,100% { transform: translate(650px,250px) scale(.72) rotate(-14deg); } }
+    @keyframes venomReveal { 0%,24% { opacity:0; transform:translateY(45px) scale(.8); } 34%,100% { opacity:1; transform:translateY(0) scale(1); } }
+    @keyframes webFlash { 0%,38%,55%,100% { opacity:0; } 43%,50% { opacity:.9; } }
+    @keyframes seekCaption { 0%,2% { opacity:0; } 5%,27% { opacity:1; } 31%,100% { opacity:0; } }
+    @keyframes thereCaption { 0%,29% { opacity:0; } 32%,43% { opacity:1; } 47%,100% { opacity:0; } }
+    @keyframes attackCaption { 0%,44% { opacity:0; } 47%,57% { opacity:1; } 61%,100% { opacity:0; } }
+    @keyframes yellCaption { 0%,56% { opacity:0; } 60%,100% { opacity:1; } }
+    #peterHero { transform-box:view-box; transform-origin:0 0; animation:swingPeter 10s ease-in-out both; }
+    #milesHero { transform-box:view-box; transform-origin:0 0; animation:swingMiles 10s ease-in-out both; }
+    #venom { transform-box:fill-box; transform-origin:center; animation:venomReveal 10s ease-out both; }
+    #webFlash { animation:webFlash 10s ease-out both; }
+    .scene-caption { opacity:0; fill:#fff5df; stroke:#09141b; stroke-width:5px; paint-order:stroke; text-anchor:middle; font:bold 42px Impact,Arial,sans-serif; letter-spacing:4px; }
+    #seekCaption { animation:seekCaption 10s linear both; }
+    #thereCaption { animation:thereCaption 10s linear both; }
+    #attackCaption { animation:attackCaption 10s linear both; }
+    #yellCaption { animation:yellCaption 10s linear both; fill:#ffe17f; font-size:76px; }
+  </style>
+  <g id="venom" opacity="0">
+    <path d="M968 510q-26-114 42-184 54-57 122-4 69 55 42 188l-26 133h-166z" fill="#090c0d" stroke="#020405" stroke-width="15"/>
+    <path d="M1030 351q45-37 90 1l-43 25z" fill="#eff5ee"/><path d="M1128 352q45-36 88 2l-47 23z" fill="#eff5ee"/>
+    <path d="M1055 409q52 35 108-2l-15 28q-39 24-78 0z" fill="#d9e3dc"/>
+    <path d="M1004 468q-75 7-113 65m236-65q72 10 108 70" fill="none" stroke="#080b0c" stroke-width="34" stroke-linecap="round"/>
+  </g>
+  <path id="webFlash" d="M540 420 1070 470M750 440 1100 475" fill="none" stroke="#f8fff0" stroke-width="8" opacity="0"/>
+  <text id="seekCaption" class="scene-caption" x="640" y="110">SEARCHING FOR VENOM...</text>
+  <text id="thereCaption" class="scene-caption" x="640" y="110">THERE!</text>
+  <text id="attackCaption" class="scene-caption" x="640" y="110">ATTACK!</text>
+  <text id="yellCaption" class="scene-caption" x="640" y="112">PETER &amp; MILES: AAH!</text>
   <rect x="12" y="12" width="1256" height="696" fill="none" stroke="#e6c58e" stroke-width="12" opacity=".7"/>
   <text x="640" y="650" fill="#f3eddf" text-anchor="middle" font-family="Impact,Arial Narrow,sans-serif" font-size="86" letter-spacing="12">WEBLINE</text>
 </svg>

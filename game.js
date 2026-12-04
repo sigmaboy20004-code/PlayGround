@@ -8,12 +8,12 @@ let renderer, scene, camera, clock;
 function init() {
   const openingThumbnail = $('opening-thumbnail');
   const intro = $('sony-intro');
-  setTimeout(() => openingThumbnail?.classList.add('done'), 1800);
+  setTimeout(() => openingThumbnail?.classList.add('done'), 9600);
   setTimeout(() => {
     openingThumbnail?.remove();
     setTimeout(() => intro?.classList.add('done'), 3000);
     setTimeout(() => intro?.remove(), 3400);
-  }, 2200);
+  }, 10000);
 
   renderer = new THREE.WebGLRenderer({ canvas: ui.game, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7));
