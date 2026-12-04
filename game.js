@@ -48,7 +48,7 @@ const bundles = [
   {name:'VENOM BUNDLE', suit:'SYMBIOTE SURGE'},
   {name:'SANDMAN BUNDLE', suit:'DESERT COLOSSUS'}
 ];
-const CITY = 230, GRID = 46, ROAD = 13;
+const CITY = 300, GRID = 46, ROAD = 13;
 const mat = (color, roughness=.8, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
 function meshBox(w,h,d,material,x=0,y=0,z=0) { const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; return m; }
 function createLighting() {
@@ -74,7 +74,7 @@ function building(x,z,w,d,h,seed=1, landmark='') {
 function createCityTextureGround() {
   const ground=meshBox(CITY*2,.4,CITY*2,mat(0x56605e),0,-.3,0); ground.receiveShadow=true; scene.add(ground);
   const roadMat=mat(0x252d31,.96), sideMat=mat(0x8b9089), lineMat=mat(0xb3a47e);
-  for(let g=-5;g<=5;g++) {
+  for(let g=-6;g<=6;g++) {
     const p=g*GRID;
     const roadA=meshBox(ROAD,.08,CITY*2,roadMat,p,.01,0), roadB=meshBox(CITY*2,.08,ROAD,roadMat,0,.01,p); roadA.castShadow=roadB.castShadow=false; scene.add(roadA,roadB);
     for(const side of [-1,1]) {const s1=meshBox(3,.12,CITY*2,sideMat,p+side*(ROAD/2+1.5),.03,0);const s2=meshBox(CITY*2,.12,3,sideMat,0,.03,p+side*(ROAD/2+1.5));s1.castShadow=s2.castShadow=false;scene.add(s1,s2);}
@@ -84,7 +84,7 @@ function createCityTextureGround() {
   const park=meshBox(72,.3,92,mat(0x65745f),91,-.02,-46); park.castShadow=false;scene.add(park);world.park={x:91,z:-46,w:72,d:92};
   for(let i=0;i<78;i++){const x=54+Math.random()*74,z=-92+Math.random()*92; if(Math.abs(x-91)>35||Math.abs(z+46)>45)continue; tree(x,z,.8+Math.random()*.7);}
   // Raised avenue medians and block architecture.
-  for(let gx=-4;gx<=4;gx++) for(let gz=-4;gz<=4;gz++) {
+  for(let gx=-5;gx<=5;gx++) for(let gz=-5;gz<=5;gz++) {
     const cx=gx*GRID+GRID/2, cz=gz*GRID+GRID/2;
     if(Math.abs(cx-91)<39&&Math.abs(cz+46)<49) continue;
     const count=Math.random()>.35?2:1;
@@ -267,29 +267,49 @@ function createPickups(){
   spots.forEach((s,i)=>{const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.09,8,22),new THREE.MeshStandardMaterial({color:0xe7bd72,emissive:0x7d4d19,emissiveIntensity:.8}));ring.rotation.x=Math.PI/2;g.add(ring);const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.36),mat(0xece3c8,.3,.2));crystal.position.y=.5;g.add(crystal);g.position.set(s[0],1.2,s[1]);scene.add(g);world.pickups.push({mesh:g,active:true,index:i});});
 }
 function showToast(message){ui.toast.textContent=message;ui.toast.classList.add('show');game.toastTimer=2.7;}
+const storyMissions=[
+  {chapter:1,type:'meet',title:'A CITY THAT<br>NEVER SLEEPS',copy:'Head to the signal and check in with Miles.',label:'MEET MILES',location:[-50,68]},
+  {chapter:1,type:'crime',title:'A DISTURBANCE<br>IN THE GRID',copy:'Stop the crew causing trouble near Times Square.',label:'AREA CLEAR',location:[-72,85]},
+  {chapter:1,type:'relay',title:'FOLLOW THE<br>STRANGE SIGNAL',copy:'Recover the signal relay in Central Park.',label:'FIND RELAY',location:[91,-46]},
+  {chapter:1,type:'scan',title:'TRACE THE<br>ROOFTOP PING',copy:'Scan the transmitter above the west side of Times Square.',label:'SCAN TRANSMITTER',location:[-145,70]},
+  {chapter:1,type:'evidence',title:'A SECOND<br>FRAGMENT',copy:'Recover the signal fragment near the northern waterfront.',label:'RECOVER FRAGMENT',location:[190,-190]},
+  {chapter:1,type:'complete',title:'THE CITY IS<br>IN GOOD HANDS',copy:'Explore freely, stop crimes, and find the hidden relays.'},
+  {chapter:2,type:'signal',title:'THE SIGNAL<br>RETURNS',copy:'Track the unexplained transmission to the Financial District.',label:'TRACE SIGNAL',location:[145,-132]},
+  {chapter:2,type:'crime',title:'STATIC IN THE<br>STREETS',copy:'Stop the crew disrupting the signal near the waterfront.',label:'STOP THE CREW',location:[190,-180]},
+  {chapter:2,type:'device',title:'SILENCE THE<br>BEACON',copy:'Locate the hidden beacon and identify who activated it.',label:'DISABLE BEACON',location:[190,-90]},
+  {chapter:2,type:'complete',title:'A NEW THREAD<br>TO FOLLOW',copy:'The signal is moving again. The city still needs you.'}
+];
+const futureStoryBeats=[
+  {type:'signal',title:'THE NEXT<br>LEAD',copy:'A new signal has appeared. Reach it to continue the story.',label:'NEW LEAD',location:[-145,-132]},
+  {type:'crime',title:'A CITYWIDE<br>DISTRACTION',copy:'Stop the crew taking advantage of the strange transmission.',label:'STOP THE CREW',location:[-190,175]},
+  {type:'evidence',title:'FOLLOW THE<br>TRAIL',copy:'Recover the evidence and find out where the signal leads.',label:'RECOVER EVIDENCE',location:[130,180]},
+  {type:'complete',title:'THE STORY<br>CONTINUES',copy:'Explore freely, stop crimes, and follow the next lead.'}
+];
+function getStoryMission(index){
+  if(storyMissions[index])return {...storyMissions[index],index};
+  const offset=index-storyMissions.length,chapter=3+Math.floor(offset/futureStoryBeats.length),beat=futureStoryBeats[offset%futureStoryBeats.length];
+  return {...beat,chapter,index};
+}
 function setObjective(index){
-  game.objective=index;game.missionComplete=false;game.combat=false;
-  const chapterObjective=index>=4&&index%2===0;
-  ui['mission-bar'].style.width=(chapterObjective?0:index===3||index>=5?100:Math.min(index*33,100))+'%';
-  ui['mission-step'].textContent=index<3?`OBJECTIVE 0${index+1} / 03`:chapterObjective?'OBJECTIVE 01 / 01':'CHAPTER COMPLETE';
-  const chapterComplete=index===3||(index>=5&&index%2===1);
-  ui['next-chapter'].classList.toggle('show',chapterComplete);
-  ui['next-chapter'].innerHTML=`CHAPTER ${String(Math.floor(index/2)+1).padStart(2,'0')} <span>→</span>`;
-  if(index===0){ui['mission-label'].textContent='STORY • CHAPTER 01';ui['mission-title'].innerHTML='A CITY THAT<br>NEVER SLEEPS';ui['mission-copy'].textContent='Head to the signal and check in with Miles.';ui['objective-marker'].style.display='block';game.marker.position.set(-55,0,70);game.marker.userData.kind='meet';}
-  else if(index===1){ui['mission-label'].textContent='STORY • CHAPTER 01';ui['mission-title'].innerHTML='A DISTURBANCE<br>IN THE GRID';ui['mission-copy'].textContent='Stop the crew causing trouble near Times Square.';ui['objective-marker'].style.display='block';game.marker.position.set(-72,0,85);game.marker.userData.kind='crime';startCrime(-72,85,true);}
-  else if(index===2){ui['mission-label'].textContent='STORY • CHAPTER 01';ui['mission-title'].innerHTML='FOLLOW THE<br>STRANGE SIGNAL';ui['mission-copy'].textContent='Recover the signal relay in Central Park.';ui['objective-marker'].style.display='block';game.marker.position.set(91,0,-46);game.marker.userData.kind='relay';}
-  else if(index===3){ui['mission-label'].textContent='STORY • CHAPTER 01 COMPLETE';ui['mission-title'].innerHTML='THE CITY IS<br>IN GOOD HANDS';ui['mission-copy'].textContent='Explore freely, stop crimes, and find the hidden relays.';ui['objective-marker'].style.display='none';game.missionComplete=true;showToast('CHAPTER COMPLETE • FREE ROAM UNLOCKED');}
-  else if(index===4){ui['mission-label'].textContent='STORY • CHAPTER 02';ui['mission-title'].innerHTML='THE SIGNAL<br>RETURNS';ui['mission-copy'].textContent='Track the unexplained transmission to the Financial District.';ui['objective-marker'].style.display='block';game.marker.position.set(145,0,-132);game.marker.userData.kind='signal';showToast('CHAPTER 02 • SIGNAL UNKNOWN');}
-  else if(index===5){ui['mission-label'].textContent='STORY • CHAPTER 02 COMPLETE';ui['mission-title'].innerHTML='A NEW THREAD<br>TO FOLLOW';ui['mission-copy'].textContent='The signal is moving again. The city still needs you.';ui['objective-marker'].style.display='none';game.missionComplete=true;showToast('CHAPTER 02 COMPLETE');}
-  else if(index>=6&&index%2===0){const chapter=String(index/2).padStart(2,'0');ui['mission-label'].textContent=`STORY • CHAPTER ${chapter}`;ui['mission-title'].innerHTML='THE NEXT<br>LEAD';ui['mission-copy'].textContent='A new signal has appeared. Reach it to continue the story.';ui['objective-marker'].style.display='block';game.marker.position.set(-145,0,-132);game.marker.userData.kind='signal';}
-  else{const chapter=String(Math.floor(index/2)).padStart(2,'0');ui['mission-label'].textContent=`STORY • CHAPTER ${chapter} COMPLETE`;ui['mission-title'].innerHTML='THE STORY<br>CONTINUES';ui['mission-copy'].textContent='Explore freely, stop crimes, and follow the next lead.';ui['objective-marker'].style.display='none';game.missionComplete=true;showToast(`CHAPTER ${chapter} COMPLETE`);}
+  const mission=getStoryMission(index),chapter=String(mission.chapter).padStart(2,'0'),complete=mission.type==='complete';
+  game.objective=index;game.missionComplete=complete;game.combat=false;
+  const chapterMissions=storyMissions.filter(item=>item.chapter===mission.chapter&&!['complete'].includes(item.type));
+  const step=mission.chapter<3?chapterMissions.findIndex(item=>storyMissions.indexOf(item)===index)+1:(index-storyMissions.length)%futureStoryBeats.length+1;
+  const total=mission.chapter<3?chapterMissions.length:futureStoryBeats.length-1;
+  ui['mission-bar'].style.width=(complete?100:Math.round((step-1)/total*100))+'%';
+  ui['mission-step'].textContent=complete?'CHAPTER COMPLETE':`OBJECTIVE ${String(step).padStart(2,'0')} / ${String(total).padStart(2,'0')}`;
+  ui['mission-label'].textContent=`STORY • CHAPTER ${chapter}${complete?' COMPLETE':''}`;
+  ui['mission-title'].innerHTML=mission.title;ui['mission-copy'].textContent=mission.copy;
+  ui['objective-marker'].style.display=complete?'none':'block';game.marker.visible=!complete;
+  if(!complete){game.marker.position.set(mission.location[0],0,mission.location[1]);game.marker.userData.kind=mission.type;}
+  ui['next-chapter'].classList.toggle('show',complete);
+  ui['next-chapter'].innerHTML=`CHAPTER ${String(mission.chapter+1).padStart(2,'0')} <span>→</span>`;
+  if(mission.type==='crime')startCrime(mission.location[0],mission.location[1],true);
+  if(mission.chapter>1&&mission.index===storyMissions.findIndex(item=>item.chapter===mission.chapter))showToast(`CHAPTER ${chapter} • NEW LEAD`);
+  else if(complete)showToast(mission.chapter===1?'CHAPTER COMPLETE • FREE ROAM UNLOCKED':`CHAPTER ${chapter} COMPLETE`);
   updatePauseStats();
 }
-function advanceChapter(){
-  if(game.paused)return;
-  if(game.objective===3)setObjective(4);
-  else if(game.objective>=5&&game.objective%2===1)setObjective(game.objective+1);
-}
+function advanceChapter(){if(game.paused||!game.missionComplete)return;setObjective(game.objective+1);}
 function startCrime(x,z,story=false){
   if(game.combat)return;game.combat=true;game.crimeStory=story;ui['combat-banner'].classList.add('show');ui['activity-name'].textContent='ACTIVE CRIME';
   for(let i=0;i<3;i++){const m=makeHumanoid(false,0,true);m.position.set(x+(Math.random()-.5)*8,0,z+(Math.random()-.5)*8);scene.add(m);world.enemies.push({mesh:m,hp:3,attack:1+Math.random()*1.5,stun:0,story});}
@@ -297,10 +317,10 @@ function startCrime(x,z,story=false){
 }
 function damageEnemy(enemy,amount=1){if(enemy.stun>0)return;enemy.hp-=amount;enemy.stun=.65;const away=enemy.mesh.position.clone().sub(game.hero.position).setY(0).normalize();enemy.mesh.position.addScaledVector(away,2.1);if(enemy.hp<=0){scene.remove(enemy.mesh);world.enemies=world.enemies.filter(e=>e!==enemy);}
   ui['enemy-count'].textContent=`${world.enemies.length} HOSTILES`;
-  if(game.combat&&world.enemies.length===0){game.combat=false;ui['combat-banner'].classList.remove('show');game.crimeCount++;$('crimes-stopped').textContent=game.crimeCount;ui['activity-name'].textContent='CITY PATROL';showToast('THREAT NEUTRALIZED • +120 XP');if(game.crimeStory){game.crimeStory=false;setTimeout(()=>setObjective(2),900);} }
+  if(game.combat&&world.enemies.length===0){game.combat=false;ui['combat-banner'].classList.remove('show');game.crimeCount++;$('crimes-stopped').textContent=game.crimeCount;ui['activity-name'].textContent='CITY PATROL';showToast('THREAT NEUTRALIZED • +120 XP');if(game.crimeStory){game.crimeStory=false;setTimeout(()=>setObjective(game.objective+1),900);} }
 }
 function dialogue(lines,speaker='PETER'){game.dialogueLines=lines;game.dialogueIndex=0;ui.speaker.textContent=speaker;ui['dialogue-text'].textContent=lines[0];ui.dialogue.classList.add('visible');game.paused=true;}
-function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if(game.objective===0){game.metMiles=true;switchHero(false);setObjective(1);showToast('MILES JOINED YOU • YOU ARE NOW PLAYING AS MILES');}else if(game.objective===4){setObjective(5);}else if(game.objective>=6&&game.objective%2===0){setObjective(game.objective+1);}return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];}
+function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if(game.objective===0){game.metMiles=true;switchHero(false);showToast('MILES JOINED YOU • YOU ARE NOW PLAYING AS MILES');}const next=game.dialogueNextObjective;game.dialogueNextObjective=null;if(Number.isInteger(next))setObjective(next);return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];}
 function nearestAnchor(from=game.hero.position,requireAbove=true){let best=null,bestD=88;for(const b of world.buildings){const x=THREE.MathUtils.clamp(from.x,b.x-b.w*.48,b.x+b.w*.48),z=THREE.MathUtils.clamp(from.z,b.z-b.d*.48,b.z+b.d*.48),pt=new THREE.Vector3(x,b.h+1,z),d=pt.distanceTo(from);if(d<bestD&&(!requireAbove||pt.y>from.y+2)){best=pt;bestD=d;}}return best;}
 function beginSwing(){if(game.swinging)return;const anchor=nearestAnchor();if(!anchor){showToast('NO BUILDING IN WEB RANGE');return;}game.swinging=true;game.anchor=anchor;game.ropeLength=THREE.MathUtils.clamp(anchor.distanceTo(game.hero.position),15,31);game.grounded=false;game.velocity.y=Math.max(game.velocity.y,2);}
 function endSwing(){game.swinging=false;game.anchor=null;ui['power-note'].textContent='READY';}
@@ -327,11 +347,22 @@ function switchHero(showMessage=true){
   }
   game.heroIndex=1-game.heroIndex;updateActiveHeroUI();if(showMessage)showToast(`${heroes[game.heroIndex].name} • SUIT UP`);
 }
-function interact(){const p=game.hero.position;if(game.objective===0&&p.distanceTo(new THREE.Vector3(-50,0,68))<8){dialogue(['Miles: You made it. The signal bounced off every tower between here and the park.','Peter: Then we start with the source. Keep your comms open.','Miles: Always. And hey — try not to swing through the food carts this time.']);return;}
-  if(game.objective===2&&p.distanceTo(game.marker.position)<8){game.objective=3;setObjective(3);game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;dialogue(['Peter: Relay is secure. This signal is not from any city network.','Miles: Copy that. I will trace it from my end. Whatever it is, we will handle it together.'],'MILES & PETER');return;}
-  if(game.objective===4&&p.distanceTo(game.marker.position)<10){dialogue(['Miles: I found the transmission source. It is not broadcasting from a fixed location.','Peter: Then it is moving. Keep tracking it — I am right behind you.','Miles: Got it. The signal just jumped again. We have a new lead.'],'MILES & PETER');return;}
-  if(game.objective>=6&&game.objective%2===0&&p.distanceTo(game.marker.position)<10){dialogue(['The signal is stable. We have a new lead to follow.','The city is quiet for now. Let us see what comes next.'],'MILES & PETER');return;}
-  if(p.distanceTo(game.marker.position)<10&&game.objective===1&&world.enemies.length===0)showToast('AREA CLEAR • KEEP LOOKING');else showToast('NOTHING TO INTERACT WITH HERE');}
+function interact(){
+  const mission=getStoryMission(game.objective),p=game.hero.position;
+  if(mission.type==='crime'){showToast(world.enemies.length?'STOP THE HOSTILES FIRST':'AREA CLEAR');return;}
+  if(mission.type==='complete'||!mission.location||p.distanceTo(game.marker.position)>10){showToast('NOTHING TO INTERACT WITH HERE');return;}
+  const lines={
+    meet:['Miles: You made it. The signal bounced off every tower between here and the park.','Peter: Then we start with the source. Keep your comms open.','Miles: Always. And hey — try not to swing through the food carts this time.'],
+    relay:['Peter: Relay is secure. This signal is not from any city network.','Miles: Copy that. I will trace it from my end. Whatever it is, we will handle it together.'],
+    scan:['Peter: Transmitter scanned. The signal is piggybacking on a much older network.','Miles: I am seeing another fragment up north. Let us grab it before the trail goes cold.'],
+    evidence:['Miles: Fragment recovered. It matches the rooftop transmitter, but the encryption is changing.','Peter: Someone is adapting in real time. We need to stay ahead of it.'],
+    signal:['Miles: I have the signal. It is coming from a relay near the Financial District.','Peter: That is too far for a local transmitter. Someone wants us to follow it.'],
+    device:['Peter: Beacon disabled. It was built to imitate the original signal.','Miles: So this was a decoy. I found another trace — the search is not over.']
+  };
+  game.dialogueNextObjective=game.objective+1;
+  if(mission.type==='meet')dialogue(lines.meet);
+  else dialogue(lines[mission.type]||['Signal data secured. We have a new lead to follow.'],'MILES & PETER');
+}
 function updateHeroUI(){const h=heroes[game.heroIndex];ui['health-fill'].style.width=game.health+'%';ui['health-text'].textContent=Math.round(game.health);ui['power-fill'].style.width=game.focus+'%';ui['power-note'].textContent=game.specialCooldown>0?'CHARGING':'READY';}
 function updatePauseStats(){$('pause-progress').textContent=Math.min(game.objective,3)*33+'%';}
 function triggerAction(action,down=true){if(!game.started||game.paused)return;if(action==='web'){if(down)beginSwing();else endSwing();}else if(down){if(action==='jump')jump();if(action==='attack')attack();if(action==='dodge')dodge();if(action==='special')special();if(action==='switch')switchHero();}}
@@ -376,7 +407,24 @@ function updateHero(dt){
     game.velocity.y-=24*dt;hero.position.addScaledVector(game.velocity,dt);if(hero.position.y<=0){hero.position.y=0;game.velocity.y=0;game.grounded=true;}else game.grounded=false;
   }
   hero.position.x=THREE.MathUtils.clamp(hero.position.x,-CITY+5,CITY+3);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-CITY+5,CITY-5);
-  if(hero.position.y<4){for(const b of world.buildings){if(hero.position.y>b.h-1)continue;if(Math.abs(hero.position.x-b.x)<b.w/2+.6&&Math.abs(hero.position.z-b.z)<b.d/2+.6){hero.position.x=prev.x;hero.position.z=prev.z;game.velocity.x*=-.22;game.velocity.z*=-.22;break;}}}
+  if(hero.position.y<4){
+    for(const b of world.buildings){
+      if(hero.position.y>b.h-1)continue;
+      const collides=(x,z)=>Math.abs(x-b.x)<b.w/2+.6&&Math.abs(z-b.z)<b.d/2+.6;
+      if(!collides(hero.position.x,hero.position.z))continue;
+
+      // Resolve X and Z separately so the hero can slide along a building face.
+      hero.position.copy(prev);
+      const proposedX=prev.x+game.velocity.x*dt;
+      if(!collides(proposedX,prev.z))hero.position.x=proposedX;
+      else game.velocity.x*=-.22;
+
+      const proposedZ=prev.z+game.velocity.z*dt;
+      if(!collides(hero.position.x,proposedZ))hero.position.z=proposedZ;
+      else game.velocity.z*=-.22;
+      break;
+    }
+  }
   if(hero.position.y>115){hero.position.y=115;game.velocity.y=0;}
   animateHero(dt,raw.length()>0||game.swinging);
   if(game.attackCooldown>0)game.attackCooldown-=dt;if(game.specialCooldown>0)game.specialCooldown-=dt;if(game.dodgeTime>0)game.dodgeTime-=dt;
@@ -440,12 +488,13 @@ function updateWorld(dt){
   if(game.swinging&&game.anchor){ui['power-note'].textContent='SWING';game.webLine.visible=true;game.webLine.geometry.setFromPoints([game.hero.position.clone().add(new THREE.Vector3(0,2.1,0)),game.anchor]);}else game.webLine.visible=false;
   for(const item of world.pickups){if(item.active){item.mesh.rotation.y+=dt;item.mesh.position.y=1.2+Math.sin(game.time*2+item.index)*.2;if(item.mesh.position.distanceTo(game.hero.position)<2.5){item.active=false;item.mesh.visible=false;game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;game.focus=Math.min(100,game.focus+14);showToast('SIGNAL RELAY FOUND • +14 FOCUS');}}}
   if(game.objective===0)world.people.filter(p=>p.kind==='companion').forEach(p=>p.mesh.visible=true);
-  let target=game.marker.position, targetLabel='MEET MILES';
+  const mission=getStoryMission(game.objective);
+  let target=game.marker.position, targetLabel=mission.label||mission.title.replace(/<br>/g,' ');
   if(world.enemies.length){
     let nearest=world.enemies[0],best=Infinity;
     for(const enemy of world.enemies){const distance=enemy.mesh.position.distanceTo(game.hero.position);if(distance<best){best=distance;nearest=enemy;}}
     target=nearest.mesh.position;targetLabel='CRIMINAL';
-  }else if(game.objective===1){targetLabel='AREA CLEAR';}else if(game.objective===2){targetLabel='FIND RELAY';}else if(game.objective===4){targetLabel='TRACE SIGNAL';}else if(game.objective>=6&&game.objective%2===0){targetLabel='NEW LEAD';}
+  }
   const d=game.hero.position.distanceTo(target);ui.distance.textContent=Math.round(d);
   const proj=target.clone().add(new THREE.Vector3(0,18,0)).project(camera);
   let screenX=proj.x,screenY=proj.y;
@@ -455,8 +504,9 @@ function updateWorld(dt){
   ui['objective-marker'].style.left=screenX+'px';ui['objective-marker'].style.top=screenY+'px';ui['objective-marker'].style.opacity='1';
   ui['objective-marker'].querySelector('.marker-label').textContent=targetLabel;
   ui['objective-marker'].classList.toggle('criminal-marker',world.enemies.length>0);
-  const near=game.hero.position.distanceTo(new THREE.Vector3(-50,0,68))<8&&game.objective===0||game.hero.position.distanceTo(game.marker.position)<8&&(game.objective===2||game.objective===4||game.objective>=6&&game.objective%2===0);ui['interaction-prompt'].classList.toggle('show',near);
-  if(game.objective===4)ui['interaction-prompt'].lastElementChild.textContent='TRACE SIGNAL';else ui['interaction-prompt'].lastElementChild.textContent='INTERACT';
+  const canInteract=mission.location&&!['crime','complete'].includes(mission.type)&&game.hero.position.distanceTo(game.marker.position)<10;
+  ui['interaction-prompt'].classList.toggle('show',canInteract);
+  ui['interaction-prompt'].lastElementChild.textContent=mission.label||'INTERACT';
   const block=Math.round(game.hero.position.x/GRID),district=game.hero.position.x>45&&game.hero.position.x<135?'CENTRAL PARK':Math.abs(game.hero.position.x+55)<48&&Math.abs(game.hero.position.z-70)<38?'TIMES SQUARE':Math.abs(game.hero.position.x)>155?'WATERFRONT':Math.abs(game.hero.position.z)>150?'UPPER MANHATTAN':Math.abs(block)<2?'MIDTOWN':'CHELSEA';ui.district.textContent=district;
   if(game.toastTimer>0){game.toastTimer-=dt;if(game.toastTimer<=0)ui.toast.classList.remove('show');}
   updateHeroUI();minimapTick-=dt;if(minimapTick<=0){minimapTick=.25;drawMap(ui.minimap,false);if(!ui['map-screen'].classList.contains('hidden'))drawMap($('big-map'),true);}
