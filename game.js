@@ -38,7 +38,7 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null };
-const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, autoSwing:false };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -220,7 +220,6 @@ function createHero(){
 function createActors(){
   // Companion at the opening story signal.
   const companion=makeHumanoid(true,1);companion.position.set(-50,0,68);companion.rotation.y=-.5;scene.add(companion);world.people.push({mesh:companion,kind:'companion',phase:Math.random()*7,home:companion.position.clone(),speed:0});game.partner=companion;
-  game.partnerWebLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x252629,linewidth:2}));scene.add(game.partnerWebLine);game.partnerWebLine.visible=false;
   // Keep the crowd lighter for performance while spacing civilians along the
   // sidewalk/street grid instead of clustering them together.
   let pedestrianCount=0;
@@ -284,10 +283,9 @@ function damageEnemy(enemy,amount=1){if(enemy.stun>0)return;enemy.hp-=amount;ene
   if(game.combat&&world.enemies.length===0){game.combat=false;ui['combat-banner'].classList.remove('show');game.crimeCount++;$('crimes-stopped').textContent=game.crimeCount;ui['activity-name'].textContent='CITY PATROL';showToast('THREAT NEUTRALIZED • +120 XP');if(game.crimeStory){game.crimeStory=false;setTimeout(()=>setObjective(2),900);} }
 }
 function dialogue(lines,speaker='PETER'){game.dialogueLines=lines;game.dialogueIndex=0;ui.speaker.textContent=speaker;ui['dialogue-text'].textContent=lines[0];ui.dialogue.classList.add('visible');game.paused=true;}
-function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if(game.objective===0){game.metMiles=true;switchHero(false);game.autoSwing=true;setObjective(1);showToast('MILES JOINED YOU • BOTH HEROES SWING AUTOMATICALLY');}return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];}
-function nearestAnchorAt(position){let best=null,bestD=88;for(const b of world.buildings){const x=THREE.MathUtils.clamp(position.x,b.x-b.w*.48,b.x+b.w*.48),z=THREE.MathUtils.clamp(position.z,b.z-b.d*.48,b.z+b.d*.48),pt=new THREE.Vector3(x,b.h+1,z),d=pt.distanceTo(position);if(d<bestD&&pt.y>position.y+2){best=pt;bestD=d;}}return best;}
-function nearestAnchor(){return nearestAnchorAt(game.hero.position);}
-function beginSwing(automatic=false){if(game.swinging)return;const anchor=nearestAnchor();if(!anchor){if(!automatic)showToast('NO BUILDING IN WEB RANGE');return;}game.swinging=true;game.anchor=anchor;game.ropeLength=THREE.MathUtils.clamp(anchor.distanceTo(game.hero.position),15,31);game.grounded=false;game.velocity.y=Math.max(game.velocity.y,automatic?6:2);if(automatic)game.velocity.addScaledVector(game.direction,5);}
+function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if(game.objective===0){game.metMiles=true;switchHero(false);setObjective(1);showToast('MILES JOINED YOU • YOU ARE NOW PLAYING AS MILES');}return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];}
+function nearestAnchor(){let best=null,bestD=88;const p=game.hero.position;for(const b of world.buildings){const x=THREE.MathUtils.clamp(p.x,b.x-b.w*.48,b.x+b.w*.48),z=THREE.MathUtils.clamp(p.z,b.z-b.d*.48,b.z+b.d*.48),pt=new THREE.Vector3(x,b.h+1,z),d=pt.distanceTo(p);if(d<bestD&&pt.y>p.y+2){best=pt;bestD=d;}}return best;}
+function beginSwing(){if(game.swinging)return;const anchor=nearestAnchor();if(!anchor){showToast('NO BUILDING IN WEB RANGE');return;}game.swinging=true;game.anchor=anchor;game.ropeLength=THREE.MathUtils.clamp(anchor.distanceTo(game.hero.position),15,31);game.grounded=false;game.velocity.y=Math.max(game.velocity.y,2);}
 function endSwing(){game.swinging=false;game.anchor=null;ui['power-note'].textContent='READY';}
 function webZip(){const anchor=nearestAnchor();if(!anchor)return showToast('NO WEB ANCHOR IN RANGE');const d=anchor.clone().sub(game.hero.position).normalize();game.velocity.addScaledVector(d,27);game.velocity.y+=5;game.grounded=false;game.focus=Math.max(0,game.focus-8);showToast('WEB ZIP');}
 function attack(){if(game.attackCooldown>0||game.paused)return;game.attackCooldown=.36;const p=game.hero.position;let target=null,dist=5.2;for(const e of world.enemies){const d=e.mesh.position.distanceTo(p);if(d<dist){dist=d;target=e;}}if(target){damageEnemy(target,1);game.focus=Math.min(100,game.focus+8);showToast('WEB STRIKE');}else{game.hero.userData.attackTime=.22;}}
@@ -349,7 +347,6 @@ function closeMap(){ui['map-screen'].classList.add('hidden');if(!ui['pause-scree
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 function inputVector(){let x=(game.input.KeyD?1:0)-(game.input.KeyA?1:0)+game.joy.x,z=(game.input.KeyS?1:0)-(game.input.KeyW?1:0)+game.joy.y;const v=new THREE.Vector3(x,0,z);if(v.length()>1)v.normalize();return v;}
 function updateHero(dt){
-  if(game.autoSwing&&!game.swinging)beginSwing(true);
   const hero=game.hero,prev=hero.position.clone(),raw=inputVector();const forward=new THREE.Vector3(Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,Math.sin(cameraYaw));const move=right.multiplyScalar(raw.x).addScaledVector(forward,-raw.z);if(move.lengthSq()>0)move.normalize();
   if(move.lengthSq()>.01){game.direction.lerp(move,.18).normalize();hero.rotation.y=Math.atan2(game.direction.x,game.direction.z);}
   const sprint=game.input.ShiftLeft||game.input.ShiftRight;const topSpeed=game.swinging?29:(sprint?15:8.5);
@@ -370,29 +367,8 @@ function animateHero(dt,moving){const h=game.hero;h.userData.anim=(h.userData.an
   if(game.swinging){h.userData.leftArm.rotation.x=-2.2;h.userData.rightArm.rotation.x=-2.2;}if(h.userData.attackTime>0){h.userData.attackTime-=dt;h.userData.rightArm.rotation.x=-2.4;}if(h.userData.venomTime>0){h.userData.venomTime-=dt;h.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(0x291008);});}
 }
 function updatePartnerMovement(partner,follow,dt){
-  const state=partner.userData;
-  if(!state.autoVelocity)state.autoVelocity=new THREE.Vector3();
-  let gap=partner.position.distanceTo(follow);
-  if(game.autoSwing&&!state.autoAnchor&&gap>7){
-    const anchor=nearestAnchorAt(partner.position);
-    if(anchor){state.autoAnchor=anchor;state.autoRopeLength=THREE.MathUtils.clamp(anchor.distanceTo(partner.position),15,31);state.autoVelocity.y=Math.max(state.autoVelocity.y,5);const toward=follow.clone().sub(partner.position).setY(0);if(toward.lengthSq())state.autoVelocity.addScaledVector(toward.normalize(),5);}
-  }
-  if(state.autoAnchor){
-    const velocity=state.autoVelocity,toward=follow.clone().sub(partner.position).setY(0);
-    if(toward.lengthSq())velocity.addScaledVector(toward.normalize(),12*dt);
-    velocity.y-=17*dt;velocity.x*=.997;velocity.z*=.997;
-    const rope=state.autoAnchor.clone().sub(partner.position),distance=rope.length();
-    if(distance>state.autoRopeLength){const normal=rope.normalize(),out=velocity.dot(normal);if(out<0)velocity.addScaledVector(normal,-out);partner.position.addScaledVector(normal,distance-state.autoRopeLength);}
-    partner.position.addScaledVector(velocity,dt);
-    if(partner.position.y<1.6){partner.position.y=1.6;velocity.y=Math.max(2,Math.abs(velocity.y)*.65);}
-    if(state.autoAnchor.distanceTo(partner.position)>75||(gap<4&&partner.position.y<5))state.autoAnchor=null;
-    partner.rotation.y=Math.atan2(velocity.x,velocity.z);animateActor(partner,game.time,1.8);
-  }else{
-    const toFollow=follow.clone().sub(partner.position);toFollow.y=0;gap=toFollow.length();
-    if(gap>2.2){toFollow.normalize();partner.position.addScaledVector(toFollow,Math.min(gap-2.2,dt*7));partner.rotation.y=Math.atan2(toFollow.x,toFollow.z);}
-    if(partner.position.y>0){state.autoVelocity.y-=24*dt;partner.position.y=Math.max(0,partner.position.y+state.autoVelocity.y*dt);if(partner.position.y===0)state.autoVelocity.y=0;}
-    animateActor(partner,game.time,gap>2.2?1.8:0);
-  }
+  const gap=follow.distanceTo(partner.position);
+  if(gap>3){const to=follow.sub(partner.position).setY(0);if(to.length()>0){to.normalize();partner.position.addScaledVector(to,Math.min(gap-1.8,dt*7));partner.rotation.y=Math.atan2(to.x,to.z);animateActor(partner,game.time,1);}}
 }
 function updateWorld(dt){
   game.time+=dt;game.marker.userData.glyph.rotation.y+=dt*1.1;game.marker.userData.glyph.position.y=17+Math.sin(game.time*2)*.5;
@@ -419,7 +395,6 @@ function updateWorld(dt){
   for(const c of world.cars){const d=c.userData.dir*c.userData.speed*dt;if(c.userData.vertical)c.position.z+=d;else c.position.x+=d;if(Math.abs(c.userData.vertical?c.position.z:c.position.x)>CITY-8)c.userData.dir*=-1;}
   for(const e of [...world.enemies]){if(!e||!e.mesh||!e.mesh.parent)continue;e.stun=Math.max(0,e.stun-dt);const to=game.hero.position.clone().sub(e.mesh.position);to.y=0;const dist=to.length();if(dist>2.5&&e.stun<=0){to.normalize();e.mesh.position.addScaledVector(to,dt*2.7);e.mesh.rotation.y=Math.atan2(to.x,to.z);}else if(dist<2.8&&e.stun<=0){e.attack-=dt;if(e.attack<=0){e.attack=1.8;game.health=Math.max(0,game.health-7);showToast('HIT TAKEN • DODGE TO AVOID');if(game.health<=0){game.health=72;game.hero.position.set(-5,0,0);game.velocity.set(0,0,0);showToast('RECOVERED • TRY ANOTHER APPROACH');}}}animateActor(e.mesh,game.time,1);}
   if(game.swinging&&game.anchor){ui['power-note'].textContent='SWING';game.webLine.visible=true;game.webLine.geometry.setFromPoints([game.hero.position.clone().add(new THREE.Vector3(0,2.1,0)),game.anchor]);}else game.webLine.visible=false;
-  const partnerAnchor=game.partner?.userData.autoAnchor;if(game.partnerWebLine){game.partnerWebLine.visible=!!partnerAnchor;if(partnerAnchor)game.partnerWebLine.geometry.setFromPoints([game.partner.position.clone().add(new THREE.Vector3(0,2.1,0)),partnerAnchor]);}
   for(const item of world.pickups){if(item.active){item.mesh.rotation.y+=dt;item.mesh.position.y=1.2+Math.sin(game.time*2+item.index)*.2;if(item.mesh.position.distanceTo(game.hero.position)<2.5){item.active=false;item.mesh.visible=false;game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;game.focus=Math.min(100,game.focus+14);showToast('SIGNAL RELAY FOUND • +14 FOCUS');}}}
   if(game.objective===0)world.people.filter(p=>p.kind==='companion').forEach(p=>p.mesh.visible=true);
   let target=game.marker.position, targetLabel='MEET MILES';
