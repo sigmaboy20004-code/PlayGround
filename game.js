@@ -220,11 +220,11 @@ function createHero(){
 function createActors(){
   // Companion at the opening story signal.
   const companion=makeHumanoid(true,1);companion.position.set(-50,0,68);companion.rotation.y=-.5;scene.add(companion);world.people.push({mesh:companion,kind:'companion',phase:Math.random()*7,home:companion.position.clone(),speed:0});game.partner=companion;
-  // 1000 civilians: place on separated sidewalk/street-grid positions rather
-  // than crowding the center or clustering in random groups.
+  // Keep the crowd lighter for performance while spacing civilians along the
+  // sidewalk/street grid instead of clustering them together.
   let pedestrianCount=0;
   const pedestrianHomes=[];
-  for(let i=0;i<1000;i++){
+  for(let i=0;i<200;i++){
     let x=0,z=0,vertical=false,horizontal=false,attempt=0;
     do{
       attempt++;
