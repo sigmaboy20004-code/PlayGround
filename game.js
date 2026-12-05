@@ -68,6 +68,20 @@ function building(x,z,w,d,h,seed=1, landmark='') {
   const b=new THREE.Group(); b.position.set(x,0,z); const body=meshBox(w,h,d,base,0,h/2,0); b.add(body);
   const roof=meshBox(w+1.4,1,d+1.4,mat(0x39464a),0,h+.5,0); b.add(roof);
   const top=(h>28)?meshBox(w*.55,Math.max(3,h*.09),d*.58,mat(seed%2?0x4c5a5d:0x343f43),0,h+1.8,0):null; if(top)b.add(top);
+
+  // Rooftop water tanks are selectable 3D props and give tall buildings vertical landmarks.
+  if(h>34 && seed%3!==1){
+    const tankX=(seed%2?w*.20:-w*.20), tankZ=(seed%5<3?d*.18:-d*.18);
+    const legsMat=mat(0x2f3a3c,.7,.22), tankMat=mat(0x59625f,.72,.12);
+    for(const lx of [-1,1])for(const lz of [-1,1]){
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.10,.10,2.8,8),legsMat);
+      leg.position.set(tankX+lx*.75,h+2.5,tankZ+lz*.75);b.add(leg);
+    }
+    const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,2.2,18),tankMat);
+    tank.position.set(tankX,h+4.35,tankZ);tank.castShadow=true;tank.receiveShadow=true;b.add(tank);
+    const rim=new THREE.Mesh(new THREE.CylinderGeometry(1.33,1.33,.12,18),mat(0x30393a,.65,.18));rim.position.set(tankX,h+5.48,tankZ);b.add(rim);
+  }
+
   if(landmark){const sign=meshBox(w*.8,1.3,.25,mat(0x11232a),0,Math.min(h-2,14),d/2+.18);b.add(sign);}
   scene.add(b); world.buildings.push({x,z,w,d,h,group:b,landmark});
 }
@@ -97,6 +111,9 @@ function createCityTextureGround() {
   }
   // Times Square's illuminated vertical marquees.
   for(let i=0;i<12;i++){const x=-87+(i%4)*19,z=47+Math.floor(i/4)*17;const panel=meshBox(4,8,.35,new THREE.MeshStandardMaterial({color:[0x1596a1,0xd66a48,0xbca44f,0x405e9a][i%4],emissive:[0x075258,0x64261b,0x55420e,0x172b61][i%4],emissiveIntensity:1.2}),x,12,z+8);scene.add(panel);}
+  // Hot-dog-and-gravy street stand: a warm, readable Midtown landmark.
+  createFoodStand(-18,46);
+
   // Waterfront promenade and bridges.
   const water=new THREE.Mesh(new THREE.PlaneGeometry(45,CITY*2),new THREE.MeshStandardMaterial({color:0x477987,roughness:.26,metalness:.45}));water.rotation.x=-Math.PI/2;water.position.set(-CITY-18,.05,0);scene.add(water);
   for(let z of [-138,12,150]){const bridge=meshBox(34,1.4,11,mat(0x555e5d),-CITY+2,4,z);scene.add(bridge);for(let p=-1;p<=1;p++){const post=meshBox(1,13,1,mat(0x737c79),-CITY+2+p*12,10,z);scene.add(post);}}
@@ -105,6 +122,23 @@ function createCityTextureGround() {
 }
 function tree(x,z,s=1){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.28*s,2.4*s,7),mat(0x55463c));trunk.position.y=1.2*s;const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.35*s,1),mat([0x52654f,0x586b52,0x657559][Math.floor(Math.random()*3)]));crown.position.y=3*s;g.add(trunk,crown);g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);}
 function lamp(x,z){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,5,7),mat(0x343c3e));pole.position.set(x,2.5,z);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshStandardMaterial({color:0xffe1a3,emissive:0xffbd63,emissiveIntensity:1.5}));bulb.position.set(x,5,z);scene.add(pole,bulb);}
+
+function createFoodStand(x,z){
+  const stand=new THREE.Group();stand.position.set(x,0,z);
+  const cartMat=mat(0x4e6570,.62,.20), trimMat=mat(0xd3a44c,.45,.12), redMat=mat(0x9f3d32,.5,.08);
+  const cart=meshBox(5.8,2.2,3.0,cartMat,0,1.1,0);stand.add(cart);
+  const hood=meshBox(6.4,.55,3.35,mat(0x26383d,.55,.25),0,2.55,0);stand.add(hood);
+  const stripe=meshBox(6.45,.22,.12,trimMat,0,1.85,1.55);stand.add(stripe);
+  const panel=meshBox(5.1,1.05,.12,redMat,0,1.18,1.56);stand.add(panel);
+  for(const side of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.18,14),mat(0x202527,.8,.15));wheel.rotation.z=Math.PI/2;wheel.position.set(side*2.15,.48,1.28);stand.add(wheel);}
+  // Glowing menu sign makes the stand easy to recognize and provides a clear hotspot.
+  const signMat=new THREE.MeshStandardMaterial({color:0xf0c45b,emissive:0xa66b20,emissiveIntensity:.8,roughness:.38});
+  const sign=meshBox(4.4,.72,.10,signMat,0,3.15,.10);stand.add(sign);
+  const awning=meshBox(6.5,.18,3.7,mat(0xcdb28a,.8),0,3.55,0);stand.add(awning);
+  for(let i=-2;i<=2;i++){const light=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshStandardMaterial({color:0xffe69a,emissive:0xffb84d,emissiveIntensity:2}));light.position.set(i*.72,3.25,.75);stand.add(light);}
+  stand.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(stand);
+  world.foodStand={x,z,position:new THREE.Vector3(x,0,z),name:'HOT DOGS + GRAVY'};
+}
 function buildCity(){createCityTextureGround();}
 
 function makeHumanoid(isHero, heroIndex=0, enemy=false, bundleIndex=0){
@@ -364,6 +398,18 @@ function switchHero(showMessage=true){
 }
 function interact(){
   const mission=getStoryMission(game.objective),p=game.hero.position;
+  if(world.foodStand&&p.distanceTo(world.foodStand.position)<5.2){
+    game.focus=Math.min(100,game.focus+18);
+    game.health=Math.min(100,game.health+12);
+    updateHeroUI();
+    dialogue([
+      'Vendor: Hot dogs, extra gravy — best curb-side meal in Manhattan.',
+      `${heroes[game.heroIndex].name}: That smell is incredible. Make it two.`,
+      'Vendor: Coming right up. One for the hero, one for the road.'
+    ],'HOT DOGS + GRAVY');
+    showToast('MEAL ORDERED • FOCUS +18 / HEALTH +12');
+    return;
+  }
   if(mission.type==='crime'){showToast(world.enemies.length?'STOP THE HOSTILES FIRST':'AREA CLEAR');return;}
   if(mission.type==='complete'||!mission.location||p.distanceTo(game.marker.position)>10){showToast('NOTHING TO INTERACT WITH HERE');return;}
   const lines={
@@ -384,9 +430,13 @@ function triggerAction(action,down=true){if(!game.started||game.paused)return;if
 function jump(){if(game.grounded){game.velocity.y=9.5;game.grounded=false;game.jumpTime=0;}else if(game.swinging){endSwing();game.velocity.y=Math.max(game.velocity.y,9);game.velocity.addScaledVector(game.direction,4);}}
 function climb(){
   const hero=game.hero;
-  let wall=null;
+  let wall=null,wallDistance=1.15;
   for(const b of world.buildings){
-    if(Math.abs(hero.position.x-b.x)<b.w/2+.8&&Math.abs(hero.position.z-b.z)<b.d/2+.8&&hero.position.y<b.h){wall=b;break;}
+    const dx=Math.abs(hero.position.x-b.x)-b.w/2;
+    const dz=Math.abs(hero.position.z-b.z)-b.d/2;
+    const besideFace=(dx>=-1&&dx<wallDistance)&&Math.abs(hero.position.z-b.z)<=b.d/2+.9;
+    const endFace=(dz>=-1&&dz<wallDistance)&&Math.abs(hero.position.x-b.x)<=b.w/2+.9;
+    if((besideFace||endFace)&&hero.position.y<b.h){wall=b;break;}
   }
   if(!wall){showToast('MOVE AGAINST A WALL TO CLIMB');game.climb=false;return;}
   game.climb=!game.climb;
@@ -495,6 +545,26 @@ function updateHero(dt){
       const climbInput=(game.input.KeyW||raw.z<-.2?-1:0)+(game.input.KeyS||raw.z>.2?1:0);
       hero.position.y=THREE.MathUtils.clamp(hero.position.y-climbInput*dt*4.5,0,115);
       game.velocity.set(0,0,0);game.grounded=false;
+
+      let climbedWall=null;
+      for(const b of world.buildings){
+        const dx=Math.abs(hero.position.x-b.x)-b.w/2;
+        const dz=Math.abs(hero.position.z-b.z)-b.d/2;
+        const besideFace=(dx>=-1&&dx<1.15)&&Math.abs(hero.position.z-b.z)<=b.d/2+.9;
+        const endFace=(dz>=-1&&dz<1.15)&&Math.abs(hero.position.x-b.x)<=b.w/2+.9;
+        if(besideFace||endFace){climbedWall=b;break;}
+      }
+      if(climbedWall){
+        if(hero.position.y>=climbedWall.h-.8){
+          hero.position.y=climbedWall.h+1;
+          game.climb=false;game.grounded=true;game.velocity.set(0,0,0);
+          showToast('ROOFTOP REACHED');
+        }else if(hero.position.y<=.15){
+          game.climb=false;game.grounded=true;
+        }
+      }else{
+        game.climb=false;showToast('WALL CLIMB RELEASED');
+      }
     }else{
       game.velocity.x*=Math.pow(.08,dt);game.velocity.z*=Math.pow(.08,dt);game.velocity.addScaledVector(move,(sprint?31:23)*dt);const horizontal=Math.hypot(game.velocity.x,game.velocity.z);if(horizontal>topSpeed){game.velocity.x*=topSpeed/horizontal;game.velocity.z*=topSpeed/horizontal;}
     }
@@ -628,9 +698,10 @@ function updateWorld(dt){
   ui['objective-marker'].style.left=screenX+'px';ui['objective-marker'].style.top=screenY+'px';ui['objective-marker'].style.opacity='1';
   ui['objective-marker'].querySelector('.marker-label').textContent=targetLabel;
   ui['objective-marker'].classList.toggle('criminal-marker',world.enemies.length>0);
-  const canInteract=mission.location&&!['crime','complete'].includes(mission.type)&&game.hero.position.distanceTo(game.marker.position)<10;
+  const atFoodStand=!!world.foodStand&&game.hero.position.distanceTo(world.foodStand.position)<5.2;
+  const canInteract=atFoodStand||mission.location&&!['crime','complete'].includes(mission.type)&&game.hero.position.distanceTo(game.marker.position)<10;
   ui['interaction-prompt'].classList.toggle('show',canInteract);
-  ui['interaction-prompt'].lastElementChild.textContent=mission.label||'INTERACT';
+  ui['interaction-prompt'].lastElementChild.textContent=atFoodStand?'ORDER HOT DOGS + GRAVY':(mission.label||'INTERACT');
   const block=Math.round(game.hero.position.x/GRID),district=game.hero.position.x>45&&game.hero.position.x<135?'CENTRAL PARK':Math.abs(game.hero.position.x+55)<48&&Math.abs(game.hero.position.z-70)<38?'TIMES SQUARE':Math.abs(game.hero.position.x)>155?'WATERFRONT':Math.abs(game.hero.position.z)>150?'UPPER MANHATTAN':Math.abs(block)<2?'MIDTOWN':'CHELSEA';ui.district.textContent=district;
   if(game.greenGoblin&&Number.isFinite(game.goblinFightStarted)){
     const elapsed=Math.max(0,game.time-game.goblinFightStarted);
