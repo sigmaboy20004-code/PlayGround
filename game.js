@@ -300,8 +300,8 @@ function beginSandmanFinale(){
   const miles=game.heroIndex===1?game.hero:game.partner;
   const other=game.partner;
   if(other?.parent)game.sandmanPartnerPrevious={position:other.position.clone(),rotation:other.rotation.y,visible:other.visible};
-  if(peter?.parent){peter.position.set(center.x-3,0,center.z+2);peter.rotation.y=Math.atan2(3,-2);game.sandmanHeroStage=peter.position.clone();}
-  if(miles?.parent){miles.visible=true;miles.position.set(center.x+3,0,center.z+2);miles.rotation.y=Math.atan2(-3,-2);game.sandmanPartnerStage=miles.position.clone();}
+  if(peter?.parent){peter.position.set(center.x-3,0,center.z+2);peter.rotation.y=Math.atan2(center.x-peter.position.x,center.z-peter.position.z);game.sandmanHeroStage=peter.position.clone();}
+  if(miles?.parent){miles.visible=true;miles.position.set(center.x+3,0,center.z+2);miles.rotation.y=Math.atan2(center.x-miles.position.x,center.z-miles.position.z);game.sandmanPartnerStage=miles.position.clone();}
   showToast('BOTH SPIDER-MEN • FINAL KICK');
 }
 function finishSandmanEncounter(){
@@ -752,9 +752,11 @@ function updateWorld(dt){
   }
   for(const p of world.people){if(p.kind==='companion'){continue;}p.phase+=dt*p.speed*.22;
     const spread=p.kind==='pedestrian'?2.8:1.8;
-    p.mesh.position.x=p.home.x+Math.sin(p.phase)*spread;
-    p.mesh.position.z=p.home.z+Math.cos(p.phase)*spread;
-    p.mesh.rotation.y=p.phase+(p.dir||0);
+    const previousX=p.mesh.position.x,previousZ=p.mesh.position.z;
+  p.mesh.position.x=p.home.x+Math.sin(p.phase)*spread;
+  p.mesh.position.z=p.home.z+Math.cos(p.phase)*spread;
+  const facingX=p.mesh.position.x-previousX,facingZ=p.mesh.position.z-previousZ;
+  if(Math.hypot(facingX,facingZ)>.0001)p.mesh.rotation.y=Math.atan2(facingX,facingZ);
     animateActor(p.mesh,game.time,p.speed);
   }
   for(const c of world.cars){const d=c.userData.dir*c.userData.speed*dt;if(c.userData.vertical)c.position.z+=d;else c.position.x+=d;if(Math.abs(c.userData.vertical?c.position.z:c.position.x)>CITY-8)c.userData.dir*=-1;}
@@ -795,7 +797,18 @@ function updateWorld(dt){
         game.sandmanFinaleTime+=dt;
         sandman.rotation.y=Math.atan2(game.sandmanArenaCenter.x-sandman.position.x,game.sandmanArenaCenter.z-sandman.position.z);
         const peter=game.heroIndex===0?game.hero:game.partner,miles=game.heroIndex===1?game.hero:game.partner;
-        for(const actor of [peter,miles])if(actor?.parent){actor.userData.rightArm.rotation.x=-1.7;actor.userData.leftArm.rotation.x=-1.3;actor.userData.rightLeg.rotation.x=-Math.sin(game.sandmanFinaleTime*9)*.95;actor.userData.leftLeg.rotation.x=.25;}
+        for(const actor of [peter,miles])if(actor?.parent){
+          actor.rotation.y=Math.atan2(sandman.position.x-actor.position.x,sandman.position.z-actor.position.z);
+          const kickPhase=Math.min(1,game.sandmanFinaleTime/1.15);
+          const kick=Math.sin(Math.min(1,kickPhase)*Math.PI*.5);
+          const extend=THREE.MathUtils.smoothstep(game.sandmanFinaleTime,1.15,2.2);
+          actor.position.lerp(sandman.position.clone().add(actor===peter?new THREE.Vector3(-2.4,0,1.8):new THREE.Vector3(2.4,0,1.8)),dt*(1.8+extend*2.4));
+          actor.userData.rightArm.rotation.x=-1.7-kick*.35;
+          actor.userData.leftArm.rotation.x=-1.3-kick*.35;
+          actor.userData.rightLeg.rotation.x=-.35-kick*1.35;
+          actor.userData.leftLeg.rotation.x=.25-kick*.55;
+        }
+        if(game.sandmanFinaleTime>=1.05&&game.sandmanFinaleTime<1.12){showToast('DUAL FINISHER • DOUBLE KICK');}
         if(game.sandmanFinaleTime>=3.2)finishSandmanEncounter();
       }
     }else{
