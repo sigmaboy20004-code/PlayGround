@@ -568,26 +568,37 @@ function updateHero(dt){
     }else{
       game.velocity.x*=Math.pow(.08,dt);game.velocity.z*=Math.pow(.08,dt);game.velocity.addScaledVector(move,(sprint?31:23)*dt);const horizontal=Math.hypot(game.velocity.x,game.velocity.z);if(horizontal>topSpeed){game.velocity.x*=topSpeed/horizontal;game.velocity.z*=topSpeed/horizontal;}
     }
-    game.velocity.y-=24*dt;hero.position.addScaledVector(game.velocity,dt);if(hero.position.y<=0){hero.position.y=0;game.velocity.y=0;game.grounded=true;}else game.grounded=false;
+    const previousY=hero.position.y;
+    game.velocity.y-=24*dt;
+    hero.position.addScaledVector(game.velocity,dt);
+    let landingY=0;
+    if(game.velocity.y<=0){
+      for(const b of world.buildings){
+        const roofY=b.h+1;
+        const onRoof=Math.abs(hero.position.x-b.x)<=b.w/2+.7&&Math.abs(hero.position.z-b.z)<=b.d/2+.7;
+        const crossedRoof=previousY>=roofY-.12&&hero.position.y<=roofY;
+        const stayedOnRoof=game.grounded&&Math.abs(previousY-roofY)<.16&&hero.position.y<=roofY+.08;
+        if(onRoof&&(crossedRoof||stayedOnRoof))landingY=Math.max(landingY,roofY);
+      }
+    }
+    if(hero.position.y<=landingY){hero.position.y=landingY;game.velocity.y=0;game.grounded=true;}else game.grounded=false;
   }
   hero.position.x=THREE.MathUtils.clamp(hero.position.x,-CITY+5,CITY+3);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-CITY+5,CITY-5);
-  if(hero.position.y<4){
-    for(const b of world.buildings){
-      if(hero.position.y>b.h-1)continue;
-      const collides=(x,z)=>Math.abs(x-b.x)<b.w/2+.6&&Math.abs(z-b.z)<b.d/2+.6;
-      if(!collides(hero.position.x,hero.position.z))continue;
+  for(const b of world.buildings){
+    if(hero.position.y>b.h-1)continue;
+    const collides=(x,z)=>Math.abs(x-b.x)<b.w/2+.6&&Math.abs(z-b.z)<b.d/2+.6;
+    if(!collides(hero.position.x,hero.position.z))continue;
 
-      // Resolve X and Z separately so the hero can slide along a building face.
-      hero.position.copy(prev);
-      const proposedX=prev.x+game.velocity.x*dt;
-      if(!collides(proposedX,prev.z))hero.position.x=proposedX;
-      else game.velocity.x*=-.22;
+    // Resolve X and Z separately so the hero can slide along a building face.
+    hero.position.copy(prev);
+    const proposedX=prev.x+game.velocity.x*dt;
+    if(!collides(proposedX,prev.z))hero.position.x=proposedX;
+    else game.velocity.x*=-.22;
 
-      const proposedZ=prev.z+game.velocity.z*dt;
-      if(!collides(hero.position.x,proposedZ))hero.position.z=proposedZ;
-      else game.velocity.z*=-.22;
-      break;
-    }
+    const proposedZ=prev.z+game.velocity.z*dt;
+    if(!collides(hero.position.x,proposedZ))hero.position.z=proposedZ;
+    else game.velocity.z*=-.22;
+    break;
   }
   if(hero.position.y>115){hero.position.y=115;game.velocity.y=0;}
   animateHero(dt,raw.length()>0||game.swinging);
