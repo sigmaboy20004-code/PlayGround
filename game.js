@@ -454,7 +454,7 @@ function getStoryMission(index){
   return {...beat,...(chapterBeats[chapter]?.[beatIndex]||{}),chapter,index};
 }
 function setObjective(index){
-  const mission=getStoryMission(index),chapter=String(mission.chapter).padStart(2,'0'),complete=mission.type==='complete';
+  const previousMission=getStoryMission(game.objective),mission=getStoryMission(index),chapter=String(mission.chapter).padStart(2,'0'),complete=mission.type==='complete';
   game.objective=index;game.missionComplete=complete;game.combat=false;
   if(world.sandmanBackdrop&&mission.chapter!==1&&game.sandmanFightStarted!==null)finishSandmanEncounter();
   const chapterMissions=storyMissions.filter(item=>item.chapter===mission.chapter&&!['complete'].includes(item.type));
@@ -476,6 +476,43 @@ function setObjective(index){
   if(mission.chapter>1&&mission.index===storyMissions.findIndex(item=>item.chapter===mission.chapter))showToast(`CHAPTER ${chapter} • NEW LEAD`);
   else if(complete)showToast(mission.chapter===1?'CHAPTER COMPLETE • FREE ROAM UNLOCKED':`CHAPTER ${chapter} COMPLETE`);
   updatePauseStats();
+  if(previousMission.chapter===3&&previousMission.type==='complete'&&mission.chapter===4)startChapterFourSchoolScene();
+}
+function startChapterFourSchoolScene(){
+  const overlay=$('school-cinematic'),school=world.school;
+  if(!overlay||!school||game.chapterFourScene)return;
+  const start=new THREE.Vector3(school.position.x-29,0,school.position.z+66);
+  const entrance=new THREE.Vector3(school.position.x,0,school.position.z+13);
+  game.chapterFourScene={elapsed:0,start,entrance};game.paused=true;
+  const active=game.hero,partner=game.partner;
+  active.position.copy(start).add(new THREE.Vector3(-1.6,0,0));active.rotation.y=Math.PI;
+  if(partner){partner.position.copy(start).add(new THREE.Vector3(1.6,0,0));partner.rotation.y=Math.PI;partner.visible=true;}
+  game.velocity.set(0,0,0);game.swinging=false;game.climb=false;game.grounded=true;
+  $('school-cinematic-title').textContent='THE NEXT DAY.';
+  $('school-cinematic-copy').textContent='A new morning in Manhattan.';
+  $('school-cinematic-time').textContent='03:00';overlay.classList.add('show');
+  showToast('CHAPTER 04 • THE NEXT DAY');
+}
+function updateChapterFourSchoolScene(dt){
+  const sceneState=game.chapterFourScene;if(!sceneState)return;
+  sceneState.elapsed=Math.min(180,sceneState.elapsed+dt);
+  const elapsed=sceneState.elapsed,travel=Math.min(1,Math.max(0,(elapsed-4)/116));
+  const active=game.hero,partner=game.partner;
+  for(const [actor,index] of [[active,-1.6],[partner,1.6]]){
+    if(!actor)continue;
+    actor.position.copy(sceneState.start).lerp(sceneState.entrance,travel).add(new THREE.Vector3(index,0,0));
+    actor.rotation.y=Math.PI;
+    if(actor===active)animateHero(dt,elapsed>=4&&travel<1);
+    else animateActor(actor,game.time+elapsed,travel<1?.85:.06);
+  }
+  const focus=active.position.clone().lerp(partner?.position||active.position,.5);
+  const cameraTarget=new THREE.Vector3(focus.x,focus.y+6,focus.z+20);
+  camera.position.lerp(cameraTarget,1-Math.pow(.002,dt));camera.lookAt(focus.x,focus.y+1.4,focus.z-8);
+  if(elapsed<4){$('school-cinematic-title').textContent='THE NEXT DAY.';$('school-cinematic-copy').textContent='A new morning in Manhattan.';}
+  else if(elapsed<120){$('school-cinematic-title').textContent='MIDTOWN HIGH';$('school-cinematic-copy').textContent='Peter and Miles head to school together.';}
+  else{$('school-cinematic-title').textContent='BACK AT SCHOOL';$('school-cinematic-copy').textContent='For a little while, they can just be students.';}
+  const remaining=Math.ceil(180-elapsed);$('school-cinematic-time').textContent=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;
+  if(elapsed>=180){game.chapterFourScene=null;game.paused=false;$('school-cinematic').classList.remove('show');showToast('SCHOOL SCENE COMPLETE • CHAPTER 04 CONTINUES');}
 }
 function advanceChapter(){if(game.paused||!game.missionComplete)return;setObjective(game.objective+1);}
 function startCrime(x,z,story=false){
@@ -804,8 +841,8 @@ function bindUI(){
   window.addEventListener('pointerup',endJoy);window.addEventListener('pointercancel',endJoy);joy.addEventListener('lostpointercapture',e=>endJoy(e));
   function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(35,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);game.joy.x=Math.cos(a)*len/35;game.joy.y=-Math.sin(a)*len/35;knob.style.transform=`translate(calc(-50% + ${game.joy.x*30}px),calc(-50% - ${game.joy.y*30}px))`;}
 }
-function togglePause(){if(!game.started)return;if(ui.dialogue.classList.contains('visible'))return;game.paused=!game.paused;ui['pause-screen'].classList.toggle('hidden',!game.paused);updatePauseStats();}
-function openMap(){if(!game.started)return;game.mapWasPaused=game.paused;game.paused=true;ui['map-screen'].classList.remove('hidden');drawMap($('big-map'),true);}
+function togglePause(){if(!game.started||game.chapterFourScene)return;if(ui.dialogue.classList.contains('visible'))return;game.paused=!game.paused;ui['pause-screen'].classList.toggle('hidden',!game.paused);updatePauseStats();}
+function openMap(){if(!game.started||game.chapterFourScene)return;game.mapWasPaused=game.paused;game.paused=true;ui['map-screen'].classList.remove('hidden');drawMap($('big-map'),true);}
 function closeMap(){ui['map-screen'].classList.add('hidden');if(!ui['pause-screen'].classList.contains('hidden'))game.paused=true;else game.paused=!!game.mapWasPaused;}
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 function inputVector(){let x=(game.input.KeyD?1:0)-(game.input.KeyA?1:0)+game.joy.x,z=(game.input.KeyS?1:0)-(game.input.KeyW?1:0)+game.joy.y;const v=new THREE.Vector3(x,0,z);if(v.length()>1)v.normalize();return v;}
@@ -1082,7 +1119,7 @@ function updateWorld(dt){
   updateHeroUI();minimapTick-=dt;if(minimapTick<=0){minimapTick=.25;drawMap(ui.minimap,false);if(!ui['map-screen'].classList.contains('hidden'))drawMap($('big-map'),true);}
 }
 function animateActor(m,t,speed){if(!m.userData.anim){m.userData.anim=0;}m.userData.anim+=.016*speed*5;for(const [limb,phase]of[[m.userData.leftArm,0],[m.userData.rightArm,Math.PI],[m.userData.leftLeg,Math.PI],[m.userData.rightLeg,0]])if(limb)limb.rotation.x=Math.sin(m.userData.anim+phase)*.24;}
-function loop(){requestAnimationFrame(loop);const dt=Math.min(.04,clock.getDelta());if(game.started&&!game.paused){updateHero(dt);updateWorld(dt);}renderer.render(scene,camera);}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(.04,clock.getDelta());if(game.started){if(game.chapterFourScene)updateChapterFourSchoolScene(dt);else if(!game.paused){updateHero(dt);updateWorld(dt);}}renderer.render(scene,camera);}
 function drawMap(canvas,large){if(!canvas)return;const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#18272b';ctx.fillRect(0,0,w,h);
   const center=large?new THREE.Vector3(0,0,0):game.hero.position,range=large?CITY:92;
   const point=(x,z)=>[(x-center.x)/(range*2)*w+w/2,(z-center.z)/(range*2)*h+h/2];
