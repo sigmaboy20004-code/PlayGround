@@ -38,7 +38,7 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null };
-const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, sandman:null, school:false, villainSequence:false };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -303,6 +303,7 @@ function setObjective(index){
   ui['objective-marker'].style.display=complete?'none':'block';game.marker.visible=!complete;
   if(!complete){game.marker.position.set(mission.location[0],0,mission.location[1]);game.marker.userData.kind=mission.type;}
   ui['next-chapter'].classList.toggle('show',complete);
+  $('get-ready').classList.toggle('show',mission.chapter===1||mission.chapter===6);
   ui['next-chapter'].innerHTML=`CHAPTER ${String(mission.chapter+1).padStart(2,'0')} <span>→</span>`;
   if(mission.type==='crime')startCrime(mission.location[0],mission.location[1],true);
   if(mission.chapter>1&&mission.index===storyMissions.findIndex(item=>item.chapter===mission.chapter))showToast(`CHAPTER ${chapter} • NEW LEAD`);
@@ -365,18 +366,55 @@ function interact(){
 }
 function updateHeroUI(){const h=heroes[game.heroIndex];ui['health-fill'].style.width=game.health+'%';ui['health-text'].textContent=Math.round(game.health);ui['power-fill'].style.width=game.focus+'%';ui['power-note'].textContent=game.specialCooldown>0?'CHARGING':'READY';}
 function updatePauseStats(){$('pause-progress').textContent=Math.min(game.objective,3)*33+'%';}
-function triggerAction(action,down=true){if(!game.started||game.paused)return;if(action==='web'){if(down)beginSwing();else endSwing();}else if(down){if(action==='jump')jump();if(action==='attack')attack();if(action==='dodge')dodge();if(action==='special')special();if(action==='switch')switchHero();}}
+function triggerAction(action,down=true){if(!game.started||game.paused)return;if(action==='web'){if(down)beginSwing();else endSwing();}else if(down){if(action==='jump')jump();if(action==='climb')climb();if(action==='attack')attack();if(action==='dodge')dodge();if(action==='special')special();if(action==='switch')switchHero();}}
 function jump(){if(game.grounded){game.velocity.y=9.5;game.grounded=false;game.jumpTime=0;}else if(game.swinging){endSwing();game.velocity.y=Math.max(game.velocity.y,9);game.velocity.addScaledVector(game.direction,4);}}
+function climb(){
+  const hero=game.hero;
+  let wall=null;
+  for(const b of world.buildings){
+    if(Math.abs(hero.position.x-b.x)<b.w/2+.8&&Math.abs(hero.position.z-b.z)<b.d/2+.8&&hero.position.y<b.h){wall=b;break;}
+  }
+  if(!wall){showToast('MOVE AGAINST A WALL TO CLIMB');game.climb=false;return;}
+  game.climb=!game.climb;
+  if(game.climb){game.grounded=false;game.swinging=false;showToast('WALL CLIMB ACTIVE • USE W/S');}
+  else showToast('WALL CLIMB RELEASED');
+}
 
 let cameraYaw=0,cameraPitch=.12,dragging=false,lastPointer={x:0,y:0};game.direction=new THREE.Vector3(0,0,-1);let minimapTick=0;
+function makeSandman(position){
+  const sand=makeHumanoid(false,0,false,3);
+  sand.scale.set(1.65,2.15,1.65);
+  sand.position.copy(position);
+  // Thick, rooted legs and a plain brown-haired head distinguish the boss.
+  sand.traverse(o=>{if(o.isMesh&&o.material)o.material.color?.setHex(0xc09a5b);});
+  sand.userData.sandmanHp=320;sand.userData.speed=24;sand.userData.slowFactor=.40;
+  scene.add(sand);world.enemies.push({mesh:sand,hp:320,attack:2.2,stun:0,story:false,boss:'sandman'});
+  game.sandman=sand;return sand;
+}
+function startSandmanFight(){
+  if(game.sandman?.parent)return;
+  if(!game.metMiles){showToast('MEET MILES FIRST');return;}
+  const p=game.hero.position.clone();
+  makeSandman(p.clone().add(new THREE.Vector3(Math.sin(game.hero.rotation.y)*18,0,Math.cos(game.hero.rotation.y)*18)));
+  game.combat=true;game.villainSequence=true;$('combat-banner').classList.add('show');$('enemy-count').textContent='SANDMAN • 320 HP';
+  if(game.partner){game.partner.userData.attackTime=.35;}
+  dialogue(['Peter: Sandman! Miles, cut him off!','Miles: We have done this together before — let us end this now!','Sandman: You two never know when to stay out of my way…']);
+  setTimeout(()=>{if(game.sandman?.parent){game.sandman.visible=false;scene.remove(game.sandman);world.enemies=world.enemies.filter(e=>e!==world.enemies.find(x=>x.boss==='sandman'));game.sandman=null;game.combat=false;$('combat-banner').classList.remove('show');showToast('SANDMAN VANISHED • THE TRAIL CONTINUES');if(game.objective===0)setObjective(game.objective+1);else setObjective(Math.max(game.objective,10));}},6500);
+}
+function startVillainSequence(){
+  if(game.villainSequence)return;
+  game.villainSequence=true;
+  dialogue(['Peter: Venom is in the district. Miles — take the left flank!','Miles: Got him. Watch out for Doctor Octopus above!','Doctor Octopus: At last. Spider-Man will choose: stop us, or save the city.','Green Goblin: And Missiles make excellent surprises!','Peter: We have no time. Go!']);
+  setTimeout(()=>{showToast('VENOM • GREEN GOBLIN • DOC OCK DEFEATED');game.villainSequence=false;if(game.objective<storyMissions.length)setObjective(game.objective+1);},8000);
+}
 function bindUI(){
   $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');});
   $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
   document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
-  $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);
+  $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);$('get-ready').addEventListener('click',()=>{startSandmanFight();});
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();game.input[e.code]=true;if(e.repeat)return;
     if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();}
-    if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC'&&game.started&&!game.combat)startCrime(game.hero.position.x+Math.sin(game.hero.rotation.y)*10,game.hero.position.z+Math.cos(game.hero.rotation.y)*10,false);
+    if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC')climb();
   });
   window.addEventListener('keyup',e=>{game.input[e.code]=false;if(e.code==='KeyR')endSwing();});
   ui.game.addEventListener('pointerdown',e=>{if(e.button===0&&game.started){beginSwing();ui.game.setPointerCapture?.(e.pointerId);}if(e.button===2){dragging=true;lastPointer={x:e.clientX,y:e.clientY};}});
@@ -403,7 +441,13 @@ function updateHero(dt){
   if(game.swinging&&game.anchor){game.velocity.y-=17*dt;game.velocity.addScaledVector(game.direction,(10+(raw.length()?8:0))*dt);game.velocity.x*=.997;game.velocity.z*=.997;const rope=game.anchor.clone().sub(hero.position),dist=rope.length(),ropeLen=Math.max(15,Math.min(31,game.ropeLength||dist));if(dist>ropeLen){const n=rope.normalize(),out=game.velocity.dot(n);if(out<0)game.velocity.addScaledVector(n,-out);hero.position.addScaledVector(n,dist-ropeLen);}
     hero.position.addScaledVector(game.velocity,dt);if(hero.position.y<1.6){hero.position.y=1.6;game.velocity.y=Math.max(2,Math.abs(game.velocity.y)*.65);}if(game.anchor.distanceTo(hero.position)>75)endSwing();
   }else{
-    game.velocity.x*=Math.pow(.08,dt);game.velocity.z*=Math.pow(.08,dt);game.velocity.addScaledVector(move,(sprint?31:23)*dt);const horizontal=Math.hypot(game.velocity.x,game.velocity.z);if(horizontal>topSpeed){game.velocity.x*=topSpeed/horizontal;game.velocity.z*=topSpeed/horizontal;}
+    if(game.climb){
+      const climbInput=(game.input.KeyW||raw.z<-.2?-1:0)+(game.input.KeyS||raw.z>.2?1:0);
+      hero.position.y=THREE.MathUtils.clamp(hero.position.y-climbInput*dt*4.5,0,115);
+      game.velocity.set(0,0,0);game.grounded=false;
+    }else{
+      game.velocity.x*=Math.pow(.08,dt);game.velocity.z*=Math.pow(.08,dt);game.velocity.addScaledVector(move,(sprint?31:23)*dt);const horizontal=Math.hypot(game.velocity.x,game.velocity.z);if(horizontal>topSpeed){game.velocity.x*=topSpeed/horizontal;game.velocity.z*=topSpeed/horizontal;}
+    }
     game.velocity.y-=24*dt;hero.position.addScaledVector(game.velocity,dt);if(hero.position.y<=0){hero.position.y=0;game.velocity.y=0;game.grounded=true;}else game.grounded=false;
   }
   hero.position.x=THREE.MathUtils.clamp(hero.position.x,-CITY+5,CITY+3);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-CITY+5,CITY-5);
