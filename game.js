@@ -408,7 +408,8 @@ function makeSandman(position){
   hair.name='sandman-hair';hair.position.set(0,2.55,.015);hair.scale.set(1.12,.66,1.02);sand.add(hair);
   for(const side of [-1,1]){const lock=new THREE.Mesh(new THREE.SphereGeometry(.12,8,7),hairMat);lock.position.set(side*.25,2.38,.04);lock.scale.set(.75,1.3,.8);sand.add(lock);}
   sand.userData.sandmanHp=320;sand.userData.speed=24;sand.userData.slowFactor=.40;
-  scene.add(sand);world.enemies.push({mesh:sand,hp:320,attack:2.2,stun:0,story:false,boss:'sandman'});
+  sand.userData.handCooldown=10;sand.userData.handSwinging=false;
+  scene.add(sand);world.enemies.push({mesh:sand,hp:320,attack:10,stun:0,story:false,boss:'sandman'});
   game.sandman=sand;return sand;
 }
 function startSandmanFight(){
@@ -420,8 +421,11 @@ function startSandmanFight(){
   if(!firstEncounter&&!returnEncounter){showToast('FINISH THE CURRENT CHAPTER FIRST');return;}
   game.sandmanFightChapter=mission.chapter;
   const p=game.hero.position.clone();
-  makeSandman(p.clone().add(new THREE.Vector3(Math.sin(game.hero.rotation.y)*18,0,Math.cos(game.hero.rotation.y)*18)));
+  const facing=new THREE.Vector3(Math.sin(game.hero.rotation.y),0,Math.cos(game.hero.rotation.y));
+  const backgroundPosition=p.clone().addScaledVector(facing,22);
+  makeSandman(backgroundPosition);
   game.combat=true;game.crimeStory=false;game.villainSequence=true;
+  game.sandmanArenaCenter=backgroundPosition.clone();
   $('combat-banner').classList.add('show');$('activity-name').textContent='BOSS ENCOUNTER';$('enemy-count').textContent='SANDMAN • 320 HP';
   if(game.partner)game.partner.userData.attackTime=.35;
   dialogue(['Peter: Sandman! Miles, cut him off!','Miles: We fight together. Keep him away from the city!','Sandman: You two never know when to stay out of my way…'],'PETER & MILES');
@@ -562,7 +566,40 @@ function updateWorld(dt){
     animateActor(p.mesh,game.time,p.speed);
   }
   for(const c of world.cars){const d=c.userData.dir*c.userData.speed*dt;if(c.userData.vertical)c.position.z+=d;else c.position.x+=d;if(Math.abs(c.userData.vertical?c.position.z:c.position.x)>CITY-8)c.userData.dir*=-1;}
-  for(const e of [...world.enemies]){if(!e||!e.mesh||!e.mesh.parent)continue;e.stun=Math.max(0,e.stun-dt);const to=game.hero.position.clone().sub(e.mesh.position);to.y=0;const dist=to.length();const speed=e.boss==='sandman'?e.mesh.userData.speed*(1-e.mesh.userData.slowFactor):2.7;if(dist>2.5&&e.stun<=0){to.normalize();e.mesh.position.addScaledVector(to,dt*speed);e.mesh.rotation.y=Math.atan2(to.x,to.z);}else if(dist<3.2&&e.stun<=0){e.attack-=dt;if(e.attack<=0){e.attack=e.boss==='sandman'?2.4:1.8;game.health=Math.max(0,game.health-(e.boss==='sandman'?12:7));showToast('HIT TAKEN • DODGE TO AVOID');if(game.health<=0){game.health=72;game.hero.position.set(-5,0,0);game.velocity.set(0,0,0);showToast('RECOVERED • TRY ANOTHER APPROACH');}}}animateActor(e.mesh,game.time,1);}
+  for(const e of [...world.enemies]){if(!e||!e.mesh||!e.mesh.parent)continue;e.stun=Math.max(0,e.stun-dt);
+    if(e.boss==='sandman'){
+      const sand=e.mesh;
+      const center=game.sandmanArenaCenter||sand.position;
+      const orbit=Math.sin(game.time*.18)*7;
+      const side=new THREE.Vector3(Math.cos(sand.rotation.y),0,-Math.sin(sand.rotation.y));
+      const target=center.clone().addScaledVector(side,orbit);
+      const toward=target.sub(sand.position);toward.y=0;
+      if(toward.length()>1)toward.normalize();sand.position.addScaledVector(toward,dt*4);
+      sand.rotation.y=Math.atan2(game.hero.position.x-sand.position.x,game.hero.position.z-sand.position.z);
+      sand.userData.handCooldown-=dt;
+      if(sand.userData.handCooldown<=0&&!sand.userData.handSwinging){
+        sand.userData.handSwinging=true;sand.userData.handSwingTime=.9;e.attack=.9;
+        sand.userData.handCooldown=10;showToast('SANDMAN SWINGS • DODGE NOW');
+      }
+      if(sand.userData.handSwinging){
+        sand.userData.handSwingTime-=dt;
+        const swingProgress=Math.max(0,1-sand.userData.handSwingTime/.9);
+        if(sand.userData.rightArm)sand.userData.rightArm.rotation.x=-2.8*Math.sin(swingProgress*Math.PI);
+        const swingDistance=sand.position.distanceTo(game.hero.position);
+        if(sand.userData.handSwingTime<=.38&&sand.userData.handSwingTime>.32&&swingDistance<10&&!sand.userData.hitThisSwing){
+          game.health=Math.max(0,game.health-12);sand.userData.hitThisSwing=true;
+          const away=game.hero.position.clone().sub(sand.position).setY(0).normalize();
+          game.velocity.addScaledVector(away,7);game.grounded=false;
+          showToast('SANDMAN HAND SWIPE • HIT');
+        }
+        if(sand.userData.handSwingTime<=0)sand.userData.hitThisSwing=false;
+        if(sand.userData.handSwingTime<=0){sand.userData.handSwinging=false;sand.userData.hitThisSwing=false;if(sand.userData.rightArm)sand.userData.rightArm.rotation.x=0;showToast('SANDMAN • 10 SECOND COOLDOWN');}
+      }
+    }else{
+      const to=game.hero.position.clone().sub(e.mesh.position);to.y=0;const dist=to.length();const speed=2.7;if(dist>2.5&&e.stun<=0){to.normalize();e.mesh.position.addScaledVector(to,dt*speed);e.mesh.rotation.y=Math.atan2(to.x,to.z);}else if(dist<3.2&&e.stun<=0){e.attack-=dt;if(e.attack<=0){e.attack=1.8;game.health=Math.max(0,game.health-7);showToast('HIT TAKEN • DODGE TO AVOID');if(game.health<=0){game.health=72;game.hero.position.set(-5,0,0);game.velocity.set(0,0,0);showToast('RECOVERED • TRY ANOTHER APPROACH');}}}
+    }
+    animateActor(e.mesh,game.time,1);
+  }
   if(game.swinging&&game.anchor){ui['power-note'].textContent='SWING';game.webLine.visible=true;game.webLine.geometry.setFromPoints([game.hero.position.clone().add(new THREE.Vector3(0,2.1,0)),game.anchor]);}else game.webLine.visible=false;
   for(const item of world.pickups){if(item.active){item.mesh.rotation.y+=dt;item.mesh.position.y=1.2+Math.sin(game.time*2+item.index)*.2;if(item.mesh.position.distanceTo(game.hero.position)<2.5){item.active=false;item.mesh.visible=false;game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;game.focus=Math.min(100,game.focus+14);showToast('SIGNAL RELAY FOUND • +14 FOCUS');}}}
   if(game.objective===0)world.people.filter(p=>p.kind==='companion').forEach(p=>p.mesh.visible=true);
