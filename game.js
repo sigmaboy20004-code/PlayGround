@@ -29,7 +29,7 @@ function init() {
   clock = new THREE.Clock();
 
   setTimeout(() => {
-    createLighting(); buildCity(); createHero(); createActors(); createPickups(); bindUI(); resize();
+    createLighting(); buildCity(); createHero(); createActors(); createSandmanBackground(); createPickups(); bindUI(); resize();
     camera.position.set(-5,9,21);camera.lookAt(-5,8,0);setObjective(0);
     ui.loading.classList.add('done');
     window.addEventListener('resize', resize);
@@ -37,7 +37,7 @@ function init() {
   }, 3000);
 }
 
-const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null };
+const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null, sandmanBackdrop: null };
 const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
@@ -251,6 +251,27 @@ function createHero(){
   const glyph=new THREE.Mesh(new THREE.OctahedronGeometry(.7),new THREE.MeshStandardMaterial({color:0xffe5ad,emissive:0xe79a3d,emissiveIntensity:1.5}));glyph.position.y=17;game.marker.add(glyph);game.marker.userData.glyph=glyph;
   game.webLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xf4eee1,linewidth:2}));scene.add(game.webLine);game.webLine.visible=false;
 }
+function createSandmanBackground(){
+  // Sandman is a distant Chapter 1 set piece, not an active combat enemy.
+  const sandman=new THREE.Group(),sand=mat(0xb79258,.96,.02),highlight=mat(0xd0ad70,.98,0),shadow=mat(0x80613b,.98,0);
+  function sandPart(geometry,material,x,y,z,sx=1,sy=1,sz=1,rz=0){
+    const part=new THREE.Mesh(geometry,material);part.position.set(x,y,z);part.scale.set(sx,sy,sz);part.rotation.z=rz;part.castShadow=true;part.receiveShadow=true;sandman.add(part);return part;
+  }
+  sandPart(new THREE.CapsuleGeometry(1.05,2.1,5,10),sand,0,6.1,0,1.35,1.45,.95);
+  sandPart(new THREE.SphereGeometry(1.05,14,10),highlight,0,9.25,0,1.12,1.06,.9);
+  sandPart(new THREE.CapsuleGeometry(.56,2.0,5,9),sand,-2.05,6.65,0,1.15,1.6,1.1,-.72);
+  sandPart(new THREE.CapsuleGeometry(.56,2.0,5,9),sand,2.05,6.65,0,1.15,1.6,1.1,.72);
+  sandPart(new THREE.CapsuleGeometry(.62,2.25,5,9),shadow,-.78,2.45,0,1,1.4,1);
+  sandPart(new THREE.CapsuleGeometry(.62,2.25,5,9),sand,.78,2.45,0,1,1.4,1);
+  for(const [x,y,z,size] of [[-2.8,4.7,.1,.72],[2.75,4.8,.1,.68],[-1.3,7.8,.65,.58],[1.35,7.5,.55,.72],[-.65,10.1,.1,.55],[.8,5.6,-.65,.8]]){
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(size,1),Math.random()>.45?highlight:shadow);
+    rock.position.set(x,y,z);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;sandman.add(rock);
+  }
+  const dust=new THREE.Mesh(new THREE.TorusGeometry(4.1,.42,8,24),new THREE.MeshStandardMaterial({color:0xb79258,transparent:true,opacity:.6,roughness:1}));
+  dust.rotation.x=Math.PI/2;dust.position.y=.35;sandman.add(dust);
+  sandman.position.set(-78,0,100);sandman.scale.setScalar(1.25);sandman.rotation.y=-.28;
+  sandman.userData.backgroundCharacter='sandman';scene.add(sandman);world.sandmanBackdrop=sandman;
+}
 function createActors(){
   // Companion at the opening story signal.
   const companion=makeHumanoid(true,1);companion.position.set(-50,0,68);companion.rotation.y=-.5;scene.add(companion);world.people.push({mesh:companion,kind:'companion',phase:Math.random()*7,home:companion.position.clone(),speed:0});game.partner=companion;
@@ -327,6 +348,7 @@ function getStoryMission(index){
 function setObjective(index){
   const mission=getStoryMission(index),chapter=String(mission.chapter).padStart(2,'0'),complete=mission.type==='complete';
   game.objective=index;game.missionComplete=complete;game.combat=false;
+  if(world.sandmanBackdrop)world.sandmanBackdrop.visible=mission.chapter===1;
   const chapterMissions=storyMissions.filter(item=>item.chapter===mission.chapter&&!['complete'].includes(item.type));
   const step=mission.chapter<3?chapterMissions.findIndex(item=>storyMissions.indexOf(item)===index)+1:(index-storyMissions.length)%futureStoryBeats.length+1;
   const total=mission.chapter<3?chapterMissions.length:futureStoryBeats.length-1;
@@ -350,8 +372,11 @@ function setObjective(index){
 function advanceChapter(){if(game.paused||!game.missionComplete)return;setObjective(game.objective+1);}
 function startCrime(x,z,story=false){
   if(game.combat)return;game.combat=true;game.crimeStory=story;ui['combat-banner'].classList.add('show');ui['activity-name'].textContent='ACTIVE CRIME';
-  for(let i=0;i<3;i++){const m=makeHumanoid(false,0,true);m.position.set(x+(Math.random()-.5)*8,0,z+(Math.random()-.5)*8);scene.add(m);world.enemies.push({mesh:m,hp:3,attack:1+Math.random()*1.5,stun:0,story});}
-  ui['enemy-count'].textContent='3 HOSTILES';showToast('CRIME REPORTED • STOP THE HOSTILES');
+  const activeMobs=world.enemies.filter(enemy=>!enemy.boss).length;
+  const mobsToSpawn=Math.max(0,3-activeMobs);
+  for(let i=0;i<mobsToSpawn;i++){const m=makeHumanoid(false,0,true);m.position.set(x+(Math.random()-.5)*8,0,z+(Math.random()-.5)*8);scene.add(m);world.enemies.push({mesh:m,hp:3,attack:1+Math.random()*1.5,stun:0,story});}
+  const mobCount=world.enemies.filter(enemy=>!enemy.boss).length;
+  ui['enemy-count'].textContent=`${mobCount} HOSTILES`;showToast('CRIME REPORTED • STOP THE HOSTILES');
 }
 function damageEnemy(enemy,amount=1){
   if(enemy.stun>0)return;
