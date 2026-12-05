@@ -38,7 +38,7 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null };
-const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, sandman:null, school:false, villainSequence:false };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -46,7 +46,7 @@ const heroes = [
 const bundles = [
   {name:'KRAVEN BUNDLE', suit:'HUNTER’S TROPHY'},
   {name:'VENOM BUNDLE', suit:'SYMBIOTE SURGE'},
-  {name:'SANDMAN BUNDLE', suit:'DESERT COLOSSUS'}
+  {name:'GREEN GOBLIN BUNDLE', suit:'GLIDER ARMOR'}
 ];
 const CITY = 300, GRID = 46, ROAD = 13;
 const mat = (color, roughness=.8, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
@@ -302,11 +302,11 @@ function setObjective(index){
   ui['mission-title'].innerHTML=mission.title;ui['mission-copy'].textContent=mission.copy;
   ui['objective-marker'].style.display=complete?'none':'block';game.marker.visible=!complete;
   if(!complete){game.marker.position.set(mission.location[0],0,mission.location[1]);game.marker.userData.kind=mission.type;}
-  const sandmanGate=mission.chapter===1&&complete;
-  const sandmanReturn=mission.chapter===6&&mission.type==='signal';
-  ui['next-chapter'].classList.toggle('show',complete&&!sandmanGate);
-  $('get-ready').classList.toggle('show',sandmanGate||sandmanReturn);
-  $('get-ready').innerHTML=sandmanReturn?'FACE SANDMAN AGAIN <span>↗</span>':'GET READY <span>↗</span>';
+  const goblinGate=mission.chapter===6&&mission.type==='signal';
+  const goblinEncounter=mission.chapter===15&&mission.type==='signal';
+  ui['next-chapter'].classList.toggle('show',complete);
+  $('get-ready').classList.toggle('show',goblinGate||goblinEncounter);
+  $('get-ready').innerHTML=(goblinGate||goblinEncounter)?'FACE GREEN GOBLIN <span>↗</span>':'GET READY <span>↗</span>';
   ui['next-chapter'].innerHTML=`CHAPTER ${String(mission.chapter+1).padStart(2,'0')} <span>→</span>`;
   if(mission.type==='crime')startCrime(mission.location[0],mission.location[1],true);
   if(mission.chapter>1&&mission.index===storyMissions.findIndex(item=>item.chapter===mission.chapter))showToast(`CHAPTER ${chapter} • NEW LEAD`);
@@ -321,14 +321,14 @@ function startCrime(x,z,story=false){
 }
 function damageEnemy(enemy,amount=1){
   if(enemy.stun>0)return;
-  const damage=enemy.boss==='sandman'?amount*16:amount;
+  const damage=enemy.boss==='green-goblin'?amount*16:amount;
   enemy.hp-=damage;enemy.stun=.65;
   const away=enemy.mesh.position.clone().sub(game.hero.position).setY(0).normalize();
-  enemy.mesh.position.addScaledVector(away,enemy.boss==='sandman'?.45:2.1);
-  if(enemy.boss==='sandman'&&enemy.hp>0){$('enemy-count').textContent=`SANDMAN • ${Math.ceil(enemy.hp)} HP`;}
+  enemy.mesh.position.addScaledVector(away,enemy.boss==='green-goblin'?.45:2.1);
+  if(enemy.boss==='green-goblin'&&enemy.hp>0){$('enemy-count').textContent=`GREEN GOBLIN • ${Math.ceil(enemy.hp)} HP`;}
   if(enemy.hp<=0){
     scene.remove(enemy.mesh);world.enemies=world.enemies.filter(e=>e!==enemy);
-    if(enemy.boss==='sandman'){finishSandmanFight();return;}
+    if(enemy.boss==='green-goblin'){finishGreenGoblinFight();return;}
     if(enemy.villain){finishVillain(enemy.villain);}
   }
   ui['enemy-count'].textContent=world.enemies.length?`${world.enemies.length} HOSTILES`:'THREAT NEUTRALIZED';
@@ -395,45 +395,44 @@ function climb(){
 }
 
 let cameraYaw=0,cameraPitch=.12,dragging=false,lastPointer={x:0,y:0};game.direction=new THREE.Vector3(0,0,-1);let minimapTick=0;
-function makeSandman(position){
-  const sand=makeHumanoid(false,0,false,3);
-  sand.scale.set(1.65,2.15,1.65);
-  sand.position.copy(position);
-  // Keep the body sandy, but break up the silhouette with heavy legs and visible brown hair.
-  sand.traverse(o=>{if(o.isMesh&&o.material)o.material.color?.setHex(0xc09a5b);});
-  for(const leg of [sand.userData.leftLeg,sand.userData.rightLeg])if(leg)leg.scale.set(1.85,1.08,1.65);
-  if(sand.userData.torso)sand.userData.torso.scale.set(1.2,1.08,.82);
-  const hairMat=mat(0x51331f,.92,.01);
-  const hair=new THREE.Mesh(new THREE.SphereGeometry(.37,14,10,0,Math.PI*2,0,Math.PI*.62),hairMat);
-  hair.name='sandman-hair';hair.position.set(0,2.55,.015);hair.scale.set(1.12,.66,1.02);sand.add(hair);
-  for(const side of [-1,1]){const lock=new THREE.Mesh(new THREE.SphereGeometry(.12,8,7),hairMat);lock.position.set(side*.25,2.38,.04);lock.scale.set(.75,1.3,.8);sand.add(lock);}
-  sand.userData.sandmanHp=320;sand.userData.speed=24;sand.userData.slowFactor=.40;
-  sand.userData.handCooldown=10;sand.userData.handSwinging=false;
-  scene.add(sand);world.enemies.push({mesh:sand,hp:320,attack:10,stun:0,story:false,boss:'sandman'});
-  game.sandman=sand;return sand;
+function makeGreenGoblin(position){
+  const goblin=makeHumanoid(false,0,false,3);
+  goblin.scale.set(1.18,1.55,1.18);
+  goblin.position.copy(position);
+  goblin.traverse(o=>{if(o.isMesh&&o.material)o.material.color?.setHex(0x6a9a39);});
+  const armorMat=mat(0x7e1e42,.82,.08);
+  if(goblin.userData.torso){goblin.userData.torso.material=armorMat;goblin.userData.torso.scale.set(1.12,1.05,.82);}
+  const maskMat=mat(0xd9b45d,.9,.04);
+  const mask=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),maskMat);
+  mask.name='green-goblin-mask';mask.position.set(0,2.52,.02);mask.scale.set(1.08,.82,.9);goblin.add(mask);
+  for(const side of [-1,1]){const fin=new THREE.Mesh(new THREE.ConeGeometry(.11,.52,7),armorMat);fin.position.set(side*.24,2.78,.02);fin.rotation.z=side*.22;goblin.add(fin);}
+  goblin.userData.goblinHp=400;goblin.userData.speed=26;
+  goblin.userData.glideCooldown=5;goblin.userData.glideTime=0;
+  scene.add(goblin);world.enemies.push({mesh:goblin,hp:400,attack:10,stun:0,story:false,boss:'green-goblin'});
+  game.greenGoblin=goblin;return goblin;
 }
-function startSandmanFight(){
-  if(game.sandman?.parent||game.paused)return;
+function startGreenGoblinFight(){
+  if(game.greenGoblin?.parent||game.paused)return;
   if(!game.metMiles){showToast('MEET MILES FIRST');return;}
   const mission=getStoryMission(game.objective);
-  const firstEncounter=mission.chapter===1&&mission.type==='complete';
-  const returnEncounter=mission.chapter===6&&mission.type==='signal';
-  if(!firstEncounter&&!returnEncounter){showToast('FINISH THE CURRENT CHAPTER FIRST');return;}
-  game.sandmanFightChapter=mission.chapter;
+  const goblinEncounter=(mission.chapter===6||mission.chapter===15)&&mission.type==='signal';
+  if(!goblinEncounter){showToast('GREEN GOBLIN IS NOT ACTIVE HERE');return;}
+  game.goblinFightChapter=mission.chapter;
   const p=game.hero.position.clone();
   const facing=new THREE.Vector3(Math.sin(game.hero.rotation.y),0,Math.cos(game.hero.rotation.y));
   const backgroundPosition=p.clone().addScaledVector(facing,22);
-  makeSandman(backgroundPosition);
+  makeGreenGoblin(backgroundPosition);
   game.combat=true;game.crimeStory=false;game.villainSequence=true;
-  game.sandmanArenaCenter=backgroundPosition.clone();
-  game.sandmanFightStarted=game.time;
-  game.sandmanFightDuration=600;
+  game.goblinArenaCenter=backgroundPosition.clone();
+  game.goblinFightStarted=game.time;
+  game.goblinFightDuration=600;
   game.milesKnockedOut=false;
-  $('combat-banner').classList.add('show');$('activity-name').textContent='BOSS ENCOUNTER';$('enemy-count').textContent='SANDMAN • 320 HP';
+  $('combat-banner').classList.add('show');$('activity-name').textContent='GREEN GOBLIN • 10 MINUTES';$('enemy-count').textContent='GREEN GOBLIN • 400 HP';
   if(game.partner)game.partner.userData.attackTime=.35;
-  dialogue(['Peter: Sandman! Miles, cut him off!','Miles: We fight together. Keep him away from the city!','Sandman: You two never know when to stay out of my way…'],'PETER & MILES');
+  dialogue(['Peter: Green Goblin! Miles, take the rooftops!','Miles: I’ve got his escape routes. Stay close!','Green Goblin: Spider-Men… the city will watch you fall.'],'PETER & MILES');
 }
-function knockOutMiles(sand){
+function knockOutMiles(){
+  if(game.milesKnockedOut)return;
   game.milesKnockedOut=true;
   if(game.heroIndex===1)switchHero(false);
   if(game.partner){
@@ -441,19 +440,16 @@ function knockOutMiles(sand){
     game.partner.rotation.z=Math.PI*.5;
     game.partner.position.add(new THREE.Vector3(0,-.25,0));
   }
-  if(sand?.userData?.rightArm)sand.userData.rightArm.rotation.x=-2.8;
   showToast('MILES IS DOWN • PETER HAS TO FINISH THE FIGHT');
-  dialogue(['Miles: Gah—Peter…!','Peter: Miles! Stay down. I’ve got this.','Sandman: One Spider-Man is still one too many.'],'PETER & MILES');
+  dialogue(['Miles: Gah—Peter…!','Peter: Miles! Stay down. I’ve got this.','Green Goblin: One Spider-Man is still one too many.'],'PETER & MILES');
 }
-function finishSandmanFight(){
-  game.sandman=null;game.combat=false;game.villainSequence=false;
-  game.sandmanFightStarted=null;game.sandmanFightDuration=0;
+function finishGreenGoblinFight(){
+  game.greenGoblin=null;game.combat=false;game.villainSequence=false;
+  game.goblinFightStarted=null;game.goblinFightDuration=0;
   $('combat-banner').classList.remove('show');$('enemy-count').textContent='ENCOUNTER COMPLETE';$('activity-name').textContent='CITY PATROL';
-  showToast('SANDMAN DISAPPEARS INTO THE DUST');
-  const next=game.sandmanFightChapter===1?game.objective+1:null;
-  game.sandmanFightChapter=null;
-  game.dialogueNextObjective=next;
-  dialogue(['Peter: He is gone. That was only a glimpse of what he can do.','Miles: We held our ground together. Let us see what that signal is hiding.'],'PETER & MILES');
+  showToast('GREEN GOBLIN ESCAPES INTO THE SKY');
+  game.goblinFightChapter=null;
+  dialogue(['Peter: He is gone—for now. Miles, can you hear me?','Miles: I’m still with you. We need to be ready for the next attack.'],'PETER & MILES');
 }
 function startVillainSequence(){
   if(game.villainSequence)return;
@@ -465,7 +461,7 @@ function bindUI(){
   $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');});
   $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
   document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
-  $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);$('get-ready').addEventListener('click',()=>{startSandmanFight();});
+  $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);$('get-ready').addEventListener('click',()=>{startGreenGoblinFight();});
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();game.input[e.code]=true;if(e.repeat)return;
     if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();}
     if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC')climb();
@@ -583,34 +579,30 @@ function updateWorld(dt){
   }
   for(const c of world.cars){const d=c.userData.dir*c.userData.speed*dt;if(c.userData.vertical)c.position.z+=d;else c.position.x+=d;if(Math.abs(c.userData.vertical?c.position.z:c.position.x)>CITY-8)c.userData.dir*=-1;}
   for(const e of [...world.enemies]){if(!e||!e.mesh||!e.mesh.parent)continue;e.stun=Math.max(0,e.stun-dt);
-    if(e.boss==='sandman'){
-      const sand=e.mesh;
-      const center=game.sandmanArenaCenter||sand.position;
-      const orbit=Math.sin(game.time*.18)*7;
-      const side=new THREE.Vector3(Math.cos(sand.rotation.y),0,-Math.sin(sand.rotation.y));
+    if(e.boss==='green-goblin'){
+      const goblin=e.mesh;
+      const center=game.goblinArenaCenter||goblin.position;
+      const orbit=Math.sin(game.time*.22)*9;
+      const side=new THREE.Vector3(Math.cos(goblin.rotation.y),0,-Math.sin(goblin.rotation.y));
       const target=center.clone().addScaledVector(side,orbit);
-      const toward=target.sub(sand.position);toward.y=0;
-      if(toward.length()>1)toward.normalize();sand.position.addScaledVector(toward,dt*4);
-      sand.rotation.y=Math.atan2(game.hero.position.x-sand.position.x,game.hero.position.z-sand.position.z);
-      sand.userData.handCooldown-=dt;
-      if(sand.userData.handCooldown<=0&&!sand.userData.handSwinging){
-        sand.userData.handSwinging=true;sand.userData.handSwingTime=.9;e.attack=.9;
-        sand.userData.handCooldown=10;showToast('SANDMAN SWINGS • DODGE NOW');
+      const toward=target.sub(goblin.position);toward.y=0;
+      if(toward.length()>1)toward.normalize();goblin.position.addScaledVector(toward,dt*5);
+      goblin.rotation.y=Math.atan2(game.hero.position.x-goblin.position.x,game.hero.position.z-goblin.position.z);
+      goblin.userData.glideCooldown-=dt;
+      if(goblin.userData.glideCooldown<=0&&!goblin.userData.glideTime){
+        goblin.userData.glideTime=.8;e.attack=.8;
+        goblin.userData.glideCooldown=7;showToast('GREEN GOBLIN GLIDER ATTACK • DODGE NOW');
       }
-      if(sand.userData.handSwinging){
-        sand.userData.handSwingTime-=dt;
-        const swingProgress=Math.max(0,1-sand.userData.handSwingTime/.9);
-        if(sand.userData.rightArm)sand.userData.rightArm.rotation.x=-2.8*Math.sin(swingProgress*Math.PI);
-        const swingDistance=sand.position.distanceTo(game.hero.position);
-        if(sand.userData.handSwingTime<=.38&&sand.userData.handSwingTime>.32&&swingDistance<10&&!sand.userData.hitThisSwing){
-          game.health=Math.max(0,game.health-12);sand.userData.hitThisSwing=true;
-          const away=game.hero.position.clone().sub(sand.position).setY(0).normalize();
-          game.velocity.addScaledVector(away,7);game.grounded=false;
-          showToast('SANDMAN HAND SWIPE • HIT');
-          if(!game.milesKnockedOut){knockOutMiles(sand);}
+      if(goblin.userData.glideTime>0){
+        goblin.userData.glideTime-=dt;
+        const attackDistance=goblin.position.distanceTo(game.hero.position);
+        if(goblin.userData.glideTime<=.45&&goblin.userData.glideTime>.38&&attackDistance<11&&!goblin.userData.hitThisGlide){
+          game.health=Math.max(0,game.health-10);goblin.userData.hitThisGlide=true;
+          const away=game.hero.position.clone().sub(goblin.position).setY(0).normalize();
+          game.velocity.addScaledVector(away,8);game.grounded=false;
+          showToast('GREEN GOBLIN GLIDER HIT');
         }
-        if(sand.userData.handSwingTime<=0)sand.userData.hitThisSwing=false;
-        if(sand.userData.handSwingTime<=0){sand.userData.handSwinging=false;sand.userData.hitThisSwing=false;if(sand.userData.rightArm)sand.userData.rightArm.rotation.x=0;showToast('SANDMAN • 10 SECOND COOLDOWN');}
+        if(goblin.userData.glideTime<=0){goblin.userData.glideTime=0;goblin.userData.hitThisGlide=false;}
       }
     }else{
       const to=game.hero.position.clone().sub(e.mesh.position);to.y=0;const dist=to.length();const speed=2.7;if(dist>2.5&&e.stun<=0){to.normalize();e.mesh.position.addScaledVector(to,dt*speed);e.mesh.rotation.y=Math.atan2(to.x,to.z);}else if(dist<3.2&&e.stun<=0){e.attack-=dt;if(e.attack<=0){e.attack=1.8;game.health=Math.max(0,game.health-7);showToast('HIT TAKEN • DODGE TO AVOID');if(game.health<=0){game.health=72;game.hero.position.set(-5,0,0);game.velocity.set(0,0,0);showToast('RECOVERED • TRY ANOTHER APPROACH');}}}
@@ -640,11 +632,12 @@ function updateWorld(dt){
   ui['interaction-prompt'].classList.toggle('show',canInteract);
   ui['interaction-prompt'].lastElementChild.textContent=mission.label||'INTERACT';
   const block=Math.round(game.hero.position.x/GRID),district=game.hero.position.x>45&&game.hero.position.x<135?'CENTRAL PARK':Math.abs(game.hero.position.x+55)<48&&Math.abs(game.hero.position.z-70)<38?'TIMES SQUARE':Math.abs(game.hero.position.x)>155?'WATERFRONT':Math.abs(game.hero.position.z)>150?'UPPER MANHATTAN':Math.abs(block)<2?'MIDTOWN':'CHELSEA';ui.district.textContent=district;
-  if(game.sandman&&Number.isFinite(game.sandmanFightStarted)){
-    const elapsed=Math.max(0,game.time-game.sandmanFightStarted);
-    const remaining=Math.max(0,game.sandmanFightDuration-elapsed);
+  if(game.greenGoblin&&Number.isFinite(game.goblinFightStarted)){
+    const elapsed=Math.max(0,game.time-game.goblinFightStarted);
+    if(elapsed>=540&&!game.milesKnockedOut)knockOutMiles();
+    const remaining=Math.max(0,game.goblinFightDuration-elapsed);
     const minutes=Math.floor(remaining/60),seconds=Math.floor(remaining%60);
-    $('enemy-count').textContent=`SANDMAN • ${Math.ceil(game.sandman.hp)} HP • ${minutes}:${String(seconds).padStart(2,'0')}`;
+    $('enemy-count').textContent=`GREEN GOBLIN • ${Math.ceil(game.greenGoblin.hp)} HP • ${minutes}:${String(seconds).padStart(2,'0')}`;
   }
   if(game.toastTimer>0){game.toastTimer-=dt;if(game.toastTimer<=0)ui.toast.classList.remove('show');}
   updateHeroUI();minimapTick-=dt;if(minimapTick<=0){minimapTick=.25;drawMap(ui.minimap,false);if(!ui['map-screen'].classList.contains('hidden'))drawMap($('big-map'),true);}
