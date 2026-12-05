@@ -426,12 +426,28 @@ function startSandmanFight(){
   makeSandman(backgroundPosition);
   game.combat=true;game.crimeStory=false;game.villainSequence=true;
   game.sandmanArenaCenter=backgroundPosition.clone();
+  game.sandmanFightStarted=game.time;
+  game.sandmanFightDuration=600;
+  game.milesKnockedOut=false;
   $('combat-banner').classList.add('show');$('activity-name').textContent='BOSS ENCOUNTER';$('enemy-count').textContent='SANDMAN • 320 HP';
   if(game.partner)game.partner.userData.attackTime=.35;
   dialogue(['Peter: Sandman! Miles, cut him off!','Miles: We fight together. Keep him away from the city!','Sandman: You two never know when to stay out of my way…'],'PETER & MILES');
 }
+function knockOutMiles(sand){
+  game.milesKnockedOut=true;
+  if(game.heroIndex===1)switchHero(false);
+  if(game.partner){
+    game.partner.userData.knockedOut=true;
+    game.partner.rotation.z=Math.PI*.5;
+    game.partner.position.add(new THREE.Vector3(0,-.25,0));
+  }
+  if(sand?.userData?.rightArm)sand.userData.rightArm.rotation.x=-2.8;
+  showToast('MILES IS DOWN • PETER HAS TO FINISH THE FIGHT');
+  dialogue(['Miles: Gah—Peter…!','Peter: Miles! Stay down. I’ve got this.','Sandman: One Spider-Man is still one too many.'],'PETER & MILES');
+}
 function finishSandmanFight(){
   game.sandman=null;game.combat=false;game.villainSequence=false;
+  game.sandmanFightStarted=null;game.sandmanFightDuration=0;
   $('combat-banner').classList.remove('show');$('enemy-count').textContent='ENCOUNTER COMPLETE';$('activity-name').textContent='CITY PATROL';
   showToast('SANDMAN DISAPPEARS INTO THE DUST');
   const next=game.sandmanFightChapter===1?game.objective+1:null;
@@ -542,7 +558,7 @@ function updatePartnerSwing(partner,dt){
 function updateWorld(dt){
   game.time+=dt;game.marker.userData.glyph.rotation.y+=dt*1.1;game.marker.userData.glyph.position.y=17+Math.sin(game.time*2)*.5;
   const partner=game.partner;
-  if(partner?.parent&&game.metMiles){
+  if(partner?.parent&&game.metMiles&&!game.milesKnockedOut){
     if(!game.swinging){
       game.partnerWebLine.visible=false;
       const sideOffset=new THREE.Vector3(Math.cos(game.hero.rotation.y)*2.4,0,-Math.sin(game.hero.rotation.y)*2.4);
@@ -591,6 +607,7 @@ function updateWorld(dt){
           const away=game.hero.position.clone().sub(sand.position).setY(0).normalize();
           game.velocity.addScaledVector(away,7);game.grounded=false;
           showToast('SANDMAN HAND SWIPE • HIT');
+          if(!game.milesKnockedOut){knockOutMiles(sand);}
         }
         if(sand.userData.handSwingTime<=0)sand.userData.hitThisSwing=false;
         if(sand.userData.handSwingTime<=0){sand.userData.handSwinging=false;sand.userData.hitThisSwing=false;if(sand.userData.rightArm)sand.userData.rightArm.rotation.x=0;showToast('SANDMAN • 10 SECOND COOLDOWN');}
@@ -623,6 +640,12 @@ function updateWorld(dt){
   ui['interaction-prompt'].classList.toggle('show',canInteract);
   ui['interaction-prompt'].lastElementChild.textContent=mission.label||'INTERACT';
   const block=Math.round(game.hero.position.x/GRID),district=game.hero.position.x>45&&game.hero.position.x<135?'CENTRAL PARK':Math.abs(game.hero.position.x+55)<48&&Math.abs(game.hero.position.z-70)<38?'TIMES SQUARE':Math.abs(game.hero.position.x)>155?'WATERFRONT':Math.abs(game.hero.position.z)>150?'UPPER MANHATTAN':Math.abs(block)<2?'MIDTOWN':'CHELSEA';ui.district.textContent=district;
+  if(game.sandman&&Number.isFinite(game.sandmanFightStarted)){
+    const elapsed=Math.max(0,game.time-game.sandmanFightStarted);
+    const remaining=Math.max(0,game.sandmanFightDuration-elapsed);
+    const minutes=Math.floor(remaining/60),seconds=Math.floor(remaining%60);
+    $('enemy-count').textContent=`SANDMAN • ${Math.ceil(game.sandman.hp)} HP • ${minutes}:${String(seconds).padStart(2,'0')}`;
+  }
   if(game.toastTimer>0){game.toastTimer-=dt;if(game.toastTimer<=0)ui.toast.classList.remove('show');}
   updateHeroUI();minimapTick-=dt;if(minimapTick<=0){minimapTick=.25;drawMap(ui.minimap,false);if(!ui['map-screen'].classList.contains('hidden'))drawMap($('big-map'),true);}
 }
