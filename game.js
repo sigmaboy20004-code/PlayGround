@@ -164,17 +164,17 @@ function createSchool(x,z){
 }
 function buildCity(){createCityTextureGround();}
 
-function makeHumanoid(isHero, heroIndex=0, enemy=false, bundleIndex=0){
+function makeHumanoid(isHero, heroIndex=0, enemy=false, bundleIndex=0, schoolClothes=false){
   const data=heroes[heroIndex]||heroes[0], group=new THREE.Group();
-  const spider=isHero;
-  const slim=spider;
+  const spider=isHero&&!schoolClothes;
+  const slim=isHero;
   if(slim)group.scale.x=.82;
 
   const bundle=isHero?bundleIndex:0;
-  const civilian=!isHero&&!enemy;
+  const civilian=(!isHero&&!enemy)||schoolClothes;
   const civilianPalette=[0x3d5667,0x786f58,0x7a4540,0x4f5e48,0x5d4c68,0x8a7a64,0x33474c,0x65584b];
-  const civilianColor=civilian?civilianPalette[Math.floor(Math.random()*civilianPalette.length)]:0x19365b;
-  const civilianAccent=civilian?0x5a4a3d:0x19365b;
+  const civilianColor=schoolClothes?(heroIndex===1?0x49624d:0x344b66):(civilian?civilianPalette[Math.floor(Math.random()*civilianPalette.length)]:0x19365b);
+  const civilianAccent=schoolClothes?(heroIndex===1?0x30383a:0x9a5147):(civilian?0x5a4a3d:0x19365b);
   const suitColor=enemy?(Math.random()>.5?0x493c35:0x343b40):civilian?civilianColor:bundle===1?0x514b3d:bundle===2?0x07090c:bundle===3?0x9b8052:(heroIndex===1?0x090a0c:0x19365b);
   const accent=enemy?0xa64a35:civilian?civilianAccent:bundle===1?0x78623f:bundle===2?0x15191e:bundle===3?0xc2a36a:(heroIndex===1?0x090a0c:0xb33133);
   const spiderRed=enemy?0xa64a35:civilian?civilianColor:bundle===1?0x937847:bundle===2?0xe5e4df:bundle===3?0xd4b982:0xa40d1b;
@@ -476,15 +476,24 @@ function setObjective(index){
   if(mission.chapter>1&&mission.index===storyMissions.findIndex(item=>item.chapter===mission.chapter))showToast(`CHAPTER ${chapter} • NEW LEAD`);
   else if(complete)showToast(mission.chapter===1?'CHAPTER COMPLETE • FREE ROAM UNLOCKED':`CHAPTER ${chapter} COMPLETE`);
   updatePauseStats();
-  if(previousMission.chapter===3&&previousMission.type==='complete'&&mission.chapter===4)startChapterFourSchoolScene();
+  const chapterThreeLastObjective=previousMission.chapter===3&&mission.chapter===4;
+  if(chapterThreeLastObjective)startChapterFourSchoolScene();
 }
 function startChapterFourSchoolScene(){
   const overlay=$('school-cinematic'),school=world.school;
   if(!overlay||!school||game.chapterFourScene)return;
   const start=new THREE.Vector3(school.position.x-29,0,school.position.z+66);
   const entrance=new THREE.Vector3(school.position.x,0,school.position.z+13);
-  game.chapterFourScene={elapsed:0,start,entrance};game.paused=true;
-  const active=game.hero,partner=game.partner;
+
+  const activeIndex=game.heroIndex,partnerIndex=1-activeIndex;
+  const activePosition=game.hero.position.clone(),partnerPosition=game.partner?.position.clone();
+  const activeRotation=game.hero.rotation.y,partnerRotation=game.partner?.rotation.y||0;
+  scene.remove(game.hero);game.hero=makeHumanoid(true,activeIndex,false,0,true);
+  scene.add(game.hero);
+  let partner=game.partner;
+  if(partner){scene.remove(partner);partner=makeHumanoid(true,partnerIndex,false,0,true);scene.add(partner);game.partner=partner;}
+  game.chapterFourScene={elapsed:0,start,entrance,activeIndex,partnerIndex,activePosition,partnerPosition,activeRotation,partnerRotation,fade:0};game.paused=true;
+  const active=game.hero;
   active.position.copy(start).add(new THREE.Vector3(-1.6,0,0));active.rotation.y=Math.PI;
   if(partner){partner.position.copy(start).add(new THREE.Vector3(1.6,0,0));partner.rotation.y=Math.PI;partner.visible=true;}
   game.velocity.set(0,0,0);game.swinging=false;game.climb=false;game.grounded=true;
@@ -512,7 +521,14 @@ function updateChapterFourSchoolScene(dt){
   else if(elapsed<120){$('school-cinematic-title').textContent='MIDTOWN HIGH';$('school-cinematic-copy').textContent='Peter and Miles head to school together.';}
   else{$('school-cinematic-title').textContent='BACK AT SCHOOL';$('school-cinematic-copy').textContent='For a little while, they can just be students.';}
   const remaining=Math.ceil(180-elapsed);$('school-cinematic-time').textContent=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;
-  if(elapsed>=180){game.chapterFourScene=null;game.paused=false;$('school-cinematic').classList.remove('show');showToast('SCHOOL SCENE COMPLETE • CHAPTER 04 CONTINUES');}
+  sceneState.fade=elapsed<1.5?Math.min(1,elapsed/1.5):elapsed>178.5?Math.max(0,(180-elapsed)/1.5):1;
+  const fade=$('chapter-fade');if(fade)fade.style.opacity=String(sceneState.fade<1?.18*(1-sceneState.fade):0);
+  if(elapsed>=180){
+    const saved=sceneState;
+    scene.remove(game.hero);game.hero=makeHumanoid(true,saved.activeIndex,false,game.bundleIndex);game.hero.position.copy(saved.activePosition);game.hero.rotation.y=saved.activeRotation;scene.add(game.hero);
+    if(game.partner){scene.remove(game.partner);game.partner=makeHumanoid(true,saved.partnerIndex,false,0);game.partner.position.copy(saved.partnerPosition||saved.activePosition);game.partner.rotation.y=saved.partnerRotation;scene.add(game.partner);}
+    game.chapterFourScene=null;game.paused=false;$('school-cinematic').classList.remove('show');showToast('SCHOOL SCENE COMPLETE • CHAPTER 04 CONTINUES');
+  }
 }
 function advanceChapter(){if(game.paused||!game.missionComplete)return;setObjective(game.objective+1);}
 function startCrime(x,z,story=false){
