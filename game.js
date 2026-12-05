@@ -442,6 +442,21 @@ function beginSwing(){if(game.swinging)return;const anchor=nearestAnchor();if(!a
 function endSwing(){game.swinging=false;game.anchor=null;ui['power-note'].textContent='READY';}
 function webZip(){const anchor=nearestAnchor();if(!anchor)return showToast('NO WEB ANCHOR IN RANGE');const d=anchor.clone().sub(game.hero.position).normalize();game.velocity.addScaledVector(d,27);game.velocity.y+=5;game.grounded=false;game.focus=Math.max(0,game.focus-8);showToast('WEB ZIP');}
 function attack(){if(game.attackCooldown>0||game.paused)return;game.attackCooldown=.36;const p=game.hero.position;let target=null,dist=5.2;for(const e of world.enemies){const d=e.mesh.position.distanceTo(p);if(d<dist){dist=d;target=e;}}if(target){damageEnemy(target,1);game.focus=Math.min(100,game.focus+8);showToast('WEB STRIKE');}else{game.hero.userData.attackTime=.22;}}
+function webShoot(){
+  if(game.attackCooldown>0||game.paused)return;
+  if(game.focus<12){showToast('NOT ENOUGH FOCUS TO WEB SHOOT');return;}
+  let target=null,dist=18;
+  for(const e of world.enemies){const d=e.mesh.position.distanceTo(game.hero.position);if(d<dist){dist=d;target=e;}}
+  if(!target){showToast('NO OPPONENT IN WEB RANGE');return;}
+  game.focus=Math.max(0,game.focus-12);
+  game.attackCooldown=.55;
+  game.hero.userData.attackTime=.32;
+  target.stun=Math.max(target.stun,2.4);
+  target.mesh.position.addScaledVector(game.hero.position.clone().sub(target.mesh.position).setY(0).normalize(),-.12);
+  if(target.boss==='sandman'||target.boss==='green-goblin')damageEnemy(target,2);
+  else damageEnemy(target,1);
+  showToast(`WEB SHOT • ${target.boss?.toUpperString?target.boss:target.boss||'OPPONENT'} STUNNED`);
+}
 function special(){if(game.specialCooldown>0||game.focus<35)return;game.focus-=35;game.specialCooldown=5;const hero=heroes[game.heroIndex];if(game.heroIndex===1){game.hero.userData.venomTime=1.1;for(const e of [...world.enemies])if(e.mesh.position.distanceTo(game.hero.position)<12)damageEnemy(e,2);showToast('VENOM BURST • SHOCKWAVE');}else{for(const e of [...world.enemies])if(e.mesh.position.distanceTo(game.hero.position)<9)damageEnemy(e,1);game.velocity.y+=8;showToast('FOCUS BURST • ENEMIES WEBBED');}}
 function dodge(){if(game.dodgeTime>0||game.paused)return;game.dodgeTime=.42;const f=game.direction.clone();game.velocity.addScaledVector(f,12);game.velocity.y+=1.4;game.grounded=false;}
 function updateActiveHeroUI(){const h=heroes[game.heroIndex];ui['hero-name'].textContent=h.name;ui['hero-suit'].textContent=game.bundleIndex?bundles[game.bundleIndex-1].suit:h.suit;ui['character-avatar'].classList.toggle('miles',game.heroIndex===1);ui['character-avatar'].firstElementChild.textContent=h.initials;ui['power-label'].textContent=h.power;}
@@ -493,7 +508,7 @@ function interact(){
 }
 function updateHeroUI(){const h=heroes[game.heroIndex];ui['health-fill'].style.width=game.health+'%';ui['health-text'].textContent=Math.round(game.health);ui['power-fill'].style.width=game.focus+'%';ui['power-note'].textContent=game.specialCooldown>0?'CHARGING':'READY';}
 function updatePauseStats(){$('pause-progress').textContent=Math.min(game.objective,3)*33+'%';}
-function triggerAction(action,down=true){if(!game.started||game.paused)return;if(action==='web'){if(down)beginSwing();else endSwing();}else if(down){if(action==='jump')jump();if(action==='climb')climb();if(action==='attack')attack();if(action==='dodge')dodge();if(action==='special')special();if(action==='switch')switchHero();}}
+function triggerAction(action,down=true){if(!game.started||game.paused)return;if(action==='web'){if(down)beginSwing();else endSwing();}else if(down){if(action==='jump')jump();if(action==='climb')climb();if(action==='attack')attack();if(action==='webshoot')webShoot();if(action==='dodge')dodge();if(action==='special')special();if(action==='switch')switchHero();}}
 function jump(){if(game.grounded){game.velocity.y=9.5;game.grounded=false;game.jumpTime=0;}else if(game.swinging){endSwing();game.velocity.y=Math.max(game.velocity.y,9);game.velocity.addScaledVector(game.direction,4);}}
 function climb(){
   const hero=game.hero;
@@ -578,10 +593,11 @@ function bindUI(){
   $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');if(!game.sandmanRevealPlayed&&getStoryMission(game.objective).chapter===1){game.sandmanRevealPlayed=true;startSandmanFight();}});
   $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
   document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
+  $('web-shoot-btn').addEventListener('click',webShoot);
   $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);$('get-ready').addEventListener('click',()=>{startGreenGoblinFight();});
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();game.input[e.code]=true;if(e.repeat)return;
     if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();}
-    if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC')climb();
+    if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyG')webShoot();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC')climb();
   });
   window.addEventListener('keyup',e=>{game.input[e.code]=false;if(e.code==='KeyR')endSwing();});
   ui.game.addEventListener('pointerdown',e=>{if(e.button===0&&game.started){beginSwing();ui.game.setPointerCapture?.(e.pointerId);}if(e.button===2){dragging=true;lastPointer={x:e.clientX,y:e.clientY};}});
@@ -777,6 +793,7 @@ function updateWorld(dt){
     }else{
       const to=game.hero.position.clone().sub(e.mesh.position);to.y=0;const dist=to.length();const speed=2.7;if(dist>2.5&&e.stun<=0){to.normalize();e.mesh.position.addScaledVector(to,dt*speed);e.mesh.rotation.y=Math.atan2(to.x,to.z);}else if(dist<3.2&&e.stun<=0){e.attack-=dt;if(e.attack<=0){e.attack=1.8;game.health=Math.max(0,game.health-7);showToast('HIT TAKEN • DODGE TO AVOID');if(game.health<=0){game.health=72;game.hero.position.set(-5,0,0);game.velocity.set(0,0,0);showToast('RECOVERED • TRY ANOTHER APPROACH');}}}
     }
+    if(e.stun>0) e.mesh.rotation.z=Math.sin(game.time*18)*.08;
     if(e.boss!=='sandman')animateActor(e.mesh,game.time,1);
   }
   if(game.swinging&&game.anchor){ui['power-note'].textContent='SWING';game.webLine.visible=true;game.webLine.geometry.setFromPoints([game.hero.position.clone().add(new THREE.Vector3(0,2.1,0)),game.anchor]);}else game.webLine.visible=false;
