@@ -302,8 +302,11 @@ function setObjective(index){
   ui['mission-title'].innerHTML=mission.title;ui['mission-copy'].textContent=mission.copy;
   ui['objective-marker'].style.display=complete?'none':'block';game.marker.visible=!complete;
   if(!complete){game.marker.position.set(mission.location[0],0,mission.location[1]);game.marker.userData.kind=mission.type;}
-  ui['next-chapter'].classList.toggle('show',complete);
-  $('get-ready').classList.toggle('show',mission.chapter===1||mission.chapter===6);
+  const sandmanGate=mission.chapter===1&&complete;
+  const sandmanReturn=mission.chapter===6&&mission.type==='signal';
+  ui['next-chapter'].classList.toggle('show',complete&&!sandmanGate);
+  $('get-ready').classList.toggle('show',sandmanGate||sandmanReturn);
+  $('get-ready').innerHTML=sandmanReturn?'FACE SANDMAN AGAIN <span>↗</span>':'GET READY <span>↗</span>';
   ui['next-chapter'].innerHTML=`CHAPTER ${String(mission.chapter+1).padStart(2,'0')} <span>→</span>`;
   if(mission.type==='crime')startCrime(mission.location[0],mission.location[1],true);
   if(mission.chapter>1&&mission.index===storyMissions.findIndex(item=>item.chapter===mission.chapter))showToast(`CHAPTER ${chapter} • NEW LEAD`);
@@ -316,8 +319,19 @@ function startCrime(x,z,story=false){
   for(let i=0;i<3;i++){const m=makeHumanoid(false,0,true);m.position.set(x+(Math.random()-.5)*8,0,z+(Math.random()-.5)*8);scene.add(m);world.enemies.push({mesh:m,hp:3,attack:1+Math.random()*1.5,stun:0,story});}
   ui['enemy-count'].textContent='3 HOSTILES';showToast('CRIME REPORTED • STOP THE HOSTILES');
 }
-function damageEnemy(enemy,amount=1){if(enemy.stun>0)return;enemy.hp-=amount;enemy.stun=.65;const away=enemy.mesh.position.clone().sub(game.hero.position).setY(0).normalize();enemy.mesh.position.addScaledVector(away,2.1);if(enemy.hp<=0){scene.remove(enemy.mesh);world.enemies=world.enemies.filter(e=>e!==enemy);}
-  ui['enemy-count'].textContent=`${world.enemies.length} HOSTILES`;
+function damageEnemy(enemy,amount=1){
+  if(enemy.stun>0)return;
+  const damage=enemy.boss==='sandman'?amount*16:amount;
+  enemy.hp-=damage;enemy.stun=.65;
+  const away=enemy.mesh.position.clone().sub(game.hero.position).setY(0).normalize();
+  enemy.mesh.position.addScaledVector(away,enemy.boss==='sandman'?.45:2.1);
+  if(enemy.boss==='sandman'&&enemy.hp>0){$('enemy-count').textContent=`SANDMAN • ${Math.ceil(enemy.hp)} HP`;}
+  if(enemy.hp<=0){
+    scene.remove(enemy.mesh);world.enemies=world.enemies.filter(e=>e!==enemy);
+    if(enemy.boss==='sandman'){finishSandmanFight();return;}
+    if(enemy.villain){finishVillain(enemy.villain);}
+  }
+  ui['enemy-count'].textContent=world.enemies.length?`${world.enemies.length} HOSTILES`:'THREAT NEUTRALIZED';
   if(game.combat&&world.enemies.length===0){game.combat=false;ui['combat-banner'].classList.remove('show');game.crimeCount++;$('crimes-stopped').textContent=game.crimeCount;ui['activity-name'].textContent='CITY PATROL';showToast('THREAT NEUTRALIZED • +120 XP');if(game.crimeStory){game.crimeStory=false;setTimeout(()=>setObjective(game.objective+1),900);} }
 }
 function dialogue(lines,speaker='PETER'){game.dialogueLines=lines;game.dialogueIndex=0;ui.speaker.textContent=speaker;ui['dialogue-text'].textContent=lines[0];ui.dialogue.classList.add('visible');game.paused=true;}
@@ -385,21 +399,41 @@ function makeSandman(position){
   const sand=makeHumanoid(false,0,false,3);
   sand.scale.set(1.65,2.15,1.65);
   sand.position.copy(position);
-  // Thick, rooted legs and a plain brown-haired head distinguish the boss.
+  // Keep the body sandy, but break up the silhouette with heavy legs and visible brown hair.
   sand.traverse(o=>{if(o.isMesh&&o.material)o.material.color?.setHex(0xc09a5b);});
+  for(const leg of [sand.userData.leftLeg,sand.userData.rightLeg])if(leg)leg.scale.set(1.85,1.08,1.65);
+  if(sand.userData.torso)sand.userData.torso.scale.set(1.2,1.08,.82);
+  const hairMat=mat(0x51331f,.92,.01);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.37,14,10,0,Math.PI*2,0,Math.PI*.62),hairMat);
+  hair.name='sandman-hair';hair.position.set(0,2.55,.015);hair.scale.set(1.12,.66,1.02);sand.add(hair);
+  for(const side of [-1,1]){const lock=new THREE.Mesh(new THREE.SphereGeometry(.12,8,7),hairMat);lock.position.set(side*.25,2.38,.04);lock.scale.set(.75,1.3,.8);sand.add(lock);}
   sand.userData.sandmanHp=320;sand.userData.speed=24;sand.userData.slowFactor=.40;
   scene.add(sand);world.enemies.push({mesh:sand,hp:320,attack:2.2,stun:0,story:false,boss:'sandman'});
   game.sandman=sand;return sand;
 }
 function startSandmanFight(){
-  if(game.sandman?.parent)return;
+  if(game.sandman?.parent||game.paused)return;
   if(!game.metMiles){showToast('MEET MILES FIRST');return;}
+  const mission=getStoryMission(game.objective);
+  const firstEncounter=mission.chapter===1&&mission.type==='complete';
+  const returnEncounter=mission.chapter===6&&mission.type==='signal';
+  if(!firstEncounter&&!returnEncounter){showToast('FINISH THE CURRENT CHAPTER FIRST');return;}
+  game.sandmanFightChapter=mission.chapter;
   const p=game.hero.position.clone();
   makeSandman(p.clone().add(new THREE.Vector3(Math.sin(game.hero.rotation.y)*18,0,Math.cos(game.hero.rotation.y)*18)));
-  game.combat=true;game.villainSequence=true;$('combat-banner').classList.add('show');$('enemy-count').textContent='SANDMAN • 320 HP';
-  if(game.partner){game.partner.userData.attackTime=.35;}
-  dialogue(['Peter: Sandman! Miles, cut him off!','Miles: We have done this together before — let us end this now!','Sandman: You two never know when to stay out of my way…']);
-  setTimeout(()=>{if(game.sandman?.parent){game.sandman.visible=false;scene.remove(game.sandman);world.enemies=world.enemies.filter(e=>e!==world.enemies.find(x=>x.boss==='sandman'));game.sandman=null;game.combat=false;$('combat-banner').classList.remove('show');showToast('SANDMAN VANISHED • THE TRAIL CONTINUES');if(game.objective===0)setObjective(game.objective+1);else setObjective(Math.max(game.objective,10));}},6500);
+  game.combat=true;game.crimeStory=false;game.villainSequence=true;
+  $('combat-banner').classList.add('show');$('activity-name').textContent='BOSS ENCOUNTER';$('enemy-count').textContent='SANDMAN • 320 HP';
+  if(game.partner)game.partner.userData.attackTime=.35;
+  dialogue(['Peter: Sandman! Miles, cut him off!','Miles: We fight together. Keep him away from the city!','Sandman: You two never know when to stay out of my way…'],'PETER & MILES');
+}
+function finishSandmanFight(){
+  game.sandman=null;game.combat=false;game.villainSequence=false;
+  $('combat-banner').classList.remove('show');$('enemy-count').textContent='ENCOUNTER COMPLETE';$('activity-name').textContent='CITY PATROL';
+  showToast('SANDMAN DISAPPEARS INTO THE DUST');
+  const next=game.sandmanFightChapter===1?game.objective+1:null;
+  game.sandmanFightChapter=null;
+  game.dialogueNextObjective=next;
+  dialogue(['Peter: He is gone. That was only a glimpse of what he can do.','Miles: We held our ground together. Let us see what that signal is hiding.'],'PETER & MILES');
 }
 function startVillainSequence(){
   if(game.villainSequence)return;
@@ -528,7 +562,7 @@ function updateWorld(dt){
     animateActor(p.mesh,game.time,p.speed);
   }
   for(const c of world.cars){const d=c.userData.dir*c.userData.speed*dt;if(c.userData.vertical)c.position.z+=d;else c.position.x+=d;if(Math.abs(c.userData.vertical?c.position.z:c.position.x)>CITY-8)c.userData.dir*=-1;}
-  for(const e of [...world.enemies]){if(!e||!e.mesh||!e.mesh.parent)continue;e.stun=Math.max(0,e.stun-dt);const to=game.hero.position.clone().sub(e.mesh.position);to.y=0;const dist=to.length();if(dist>2.5&&e.stun<=0){to.normalize();e.mesh.position.addScaledVector(to,dt*2.7);e.mesh.rotation.y=Math.atan2(to.x,to.z);}else if(dist<2.8&&e.stun<=0){e.attack-=dt;if(e.attack<=0){e.attack=1.8;game.health=Math.max(0,game.health-7);showToast('HIT TAKEN • DODGE TO AVOID');if(game.health<=0){game.health=72;game.hero.position.set(-5,0,0);game.velocity.set(0,0,0);showToast('RECOVERED • TRY ANOTHER APPROACH');}}}animateActor(e.mesh,game.time,1);}
+  for(const e of [...world.enemies]){if(!e||!e.mesh||!e.mesh.parent)continue;e.stun=Math.max(0,e.stun-dt);const to=game.hero.position.clone().sub(e.mesh.position);to.y=0;const dist=to.length();const speed=e.boss==='sandman'?e.mesh.userData.speed*(1-e.mesh.userData.slowFactor):2.7;if(dist>2.5&&e.stun<=0){to.normalize();e.mesh.position.addScaledVector(to,dt*speed);e.mesh.rotation.y=Math.atan2(to.x,to.z);}else if(dist<3.2&&e.stun<=0){e.attack-=dt;if(e.attack<=0){e.attack=e.boss==='sandman'?2.4:1.8;game.health=Math.max(0,game.health-(e.boss==='sandman'?12:7));showToast('HIT TAKEN • DODGE TO AVOID');if(game.health<=0){game.health=72;game.hero.position.set(-5,0,0);game.velocity.set(0,0,0);showToast('RECOVERED • TRY ANOTHER APPROACH');}}}animateActor(e.mesh,game.time,1);}
   if(game.swinging&&game.anchor){ui['power-note'].textContent='SWING';game.webLine.visible=true;game.webLine.geometry.setFromPoints([game.hero.position.clone().add(new THREE.Vector3(0,2.1,0)),game.anchor]);}else game.webLine.visible=false;
   for(const item of world.pickups){if(item.active){item.mesh.rotation.y+=dt;item.mesh.position.y=1.2+Math.sin(game.time*2+item.index)*.2;if(item.mesh.position.distanceTo(game.hero.position)<2.5){item.active=false;item.mesh.visible=false;game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;game.focus=Math.min(100,game.focus+14);showToast('SIGNAL RELAY FOUND • +14 FOCUS');}}}
   if(game.objective===0)world.people.filter(p=>p.kind==='companion').forEach(p=>p.mesh.visible=true);
