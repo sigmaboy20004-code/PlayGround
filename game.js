@@ -602,6 +602,13 @@ function webShoot(){
   for(const e of world.enemies){const d=e.mesh.position.distanceTo(game.hero.position);if(d<dist){dist=d;target=e;}}
   if(!target){showToast('NO OPPONENT IN WEB RANGE');return;}
   game.focus=Math.max(0,game.focus-12);game.attackCooldown=.55;game.hero.userData.attackTime=.32;
+  game.hero.userData.rightArm.rotation.x=-2.35;
+  game.hero.userData.leftArm.rotation.x=-1.8;
+  const hand=game.hero.localToWorld(new THREE.Vector3(.82,3.2,.15));
+  const targetPoint=target.mesh.position.clone().add(new THREE.Vector3(0,target.boss==='sandman'?6:2.6,0));
+  game.webLine.visible=true;
+  game.webLine.geometry.setFromPoints([hand,targetPoint]);
+  game.webLine.userData.timer=.28;
   target.mesh.position.addScaledVector(game.hero.position.clone().sub(target.mesh.position).setY(0).normalize(),-.12);
   damageEnemy(target,target.boss==='sandman'||target.boss==='green-goblin'?2:1);
   target.stun=Math.max(target.stun,2.4);
@@ -1099,7 +1106,8 @@ function updateWorld(dt){
     if(e.stun>0) e.mesh.rotation.z=Math.sin(game.time*18)*.08;
     if(e.boss!=='sandman')animateActor(e.mesh,game.time,1);
   }
-  if(game.swinging&&game.anchor){ui['power-note'].textContent='SWING';game.webLine.visible=true;game.webLine.geometry.setFromPoints([game.hero.position.clone().add(new THREE.Vector3(0,2.1,0)),game.anchor]);}else game.webLine.visible=false;
+  if(game.webLine.userData.timer>0){game.webLine.userData.timer-=dt;if(game.webLine.userData.timer<=0)game.webLine.visible=false;}
+  if(game.swinging&&game.anchor){ui['power-note'].textContent='SWING';game.webLine.visible=true;game.webLine.geometry.setFromPoints([game.hero.position.clone().add(new THREE.Vector3(0,2.1,0)),game.anchor]);}else if(!game.webLine.userData.timer||game.webLine.userData.timer<=0){game.webLine.visible=false;}
   for(const item of world.pickups){if(item.active){item.mesh.rotation.y+=dt;item.mesh.position.y=1.2+Math.sin(game.time*2+item.index)*.2;if(item.mesh.position.distanceTo(game.hero.position)<2.5){item.active=false;item.mesh.visible=false;game.collectibles++;$('collectible-count').textContent=`${game.collectibles} / 8`;game.focus=Math.min(100,game.focus+14);showToast('SIGNAL RELAY FOUND • +14 FOCUS');}}}
   if(game.objective===0)world.people.filter(p=>p.kind==='companion').forEach(p=>p.mesh.visible=true);
   const mission=getStoryMission(game.objective);
