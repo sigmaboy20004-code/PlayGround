@@ -8,6 +8,9 @@
 @media(max-width:600px){.next-chapter{bottom:15%;padding:12px 15px;font-size:10px}}
 
 
+/* Chapter transition fade */
+.chapter-fade{position:absolute;inset:0;z-index:29;pointer-events:none;background:#050607;opacity:0;transition:opacity .12s linear}
+
 /* Combat web shooter */
 .web-shoot-btn{position:absolute;right:34px;bottom:92px;z-index:6;width:132px;height:58px;border:1px solid rgba(236,244,244,.55);border-radius:29px;background:rgba(12,28,38,.86);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.28),inset 0 0 18px rgba(121,205,218,.08);transition:.18s ease}.web-shoot-btn:hover{background:rgba(20,48,61,.96);border-color:#a9e6ef;transform:translateY(-2px)}.web-shoot-btn:active{transform:translateY(1px) scale(.97)}.web-shoot-icon{font-size:22px;color:#c5f4f7;text-shadow:0 0 12px #77cdd5}.web-shoot-btn b{font:800 11px 'Barlow Condensed';letter-spacing:1.1px}.web-shoot-btn kbd{font:700 9px 'DM Sans';border:1px solid #ffffff55;border-radius:4px;padding:3px 5px;color:#dce9eb}.touch-actions .action-web{border-color:rgba(158,232,239,.75);color:#dffcff;background:rgba(37,111,123,.42)}
 @media(max-width:780px){.web-shoot-btn{right:18px;bottom:162px;width:118px;height:52px}.touch-actions{grid-template-columns:repeat(4,58px)}}
