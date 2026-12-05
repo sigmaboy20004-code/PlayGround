@@ -38,7 +38,7 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null, sandmanBackdrop: null };
-const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false, sandmanRevealRemaining:0, sandmanRevealPlayed:false };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -70,8 +70,9 @@ function building(x,z,w,d,h,seed=1, landmark='') {
   const top=(h>28)?meshBox(w*.55,Math.max(3,h*.09),d*.58,mat(seed%2?0x4c5a5d:0x343f43),0,h+1.8,0):null; if(top)b.add(top);
 
   // Rooftop water tanks are selectable 3D props and give tall buildings vertical landmarks.
-  if(h>34 && seed%3!==1){
-    const tankX=(seed%2?w*.20:-w*.20), tankZ=(seed%5<3?d*.18:-d*.18);
+  const nearSandman=Math.hypot(x+78,z-100)<55;
+  if((h>34 && seed%3!==1)||nearSandman){
+    const tankX=(seed%2?1:-1)*Math.max(3,w*.38), tankZ=(seed%5<3?1:-1)*Math.max(3,d*.38);
     const legsMat=mat(0x2f3a3c,.7,.22), tankMat=mat(0x59625f,.72,.12);
     for(const lx of [-1,1])for(const lz of [-1,1]){
       const leg=new THREE.Mesh(new THREE.CylinderGeometry(.10,.10,2.8,8),legsMat);
@@ -270,7 +271,7 @@ function createSandmanBackground(){
   const dust=new THREE.Mesh(new THREE.TorusGeometry(4.1,.42,8,24),new THREE.MeshStandardMaterial({color:0xb79258,transparent:true,opacity:.6,roughness:1}));
   dust.rotation.x=Math.PI/2;dust.position.y=.35;sandman.add(dust);
   sandman.position.set(-78,0,100);sandman.scale.setScalar(1.25);sandman.rotation.y=-.28;
-  sandman.userData.backgroundCharacter='sandman';scene.add(sandman);world.sandmanBackdrop=sandman;
+  sandman.userData.backgroundCharacter='sandman';sandman.visible=false;scene.add(sandman);world.sandmanBackdrop=sandman;
 }
 function createActors(){
   // Companion at the opening story signal.
@@ -348,7 +349,7 @@ function getStoryMission(index){
 function setObjective(index){
   const mission=getStoryMission(index),chapter=String(mission.chapter).padStart(2,'0'),complete=mission.type==='complete';
   game.objective=index;game.missionComplete=complete;game.combat=false;
-  if(world.sandmanBackdrop)world.sandmanBackdrop.visible=mission.chapter===1;
+  if(world.sandmanBackdrop&&mission.chapter!==1){world.sandmanBackdrop.visible=false;game.sandmanRevealRemaining=0;}
   const chapterMissions=storyMissions.filter(item=>item.chapter===mission.chapter&&!['complete'].includes(item.type));
   const step=mission.chapter<3?chapterMissions.findIndex(item=>storyMissions.indexOf(item)===index)+1:(index-storyMissions.length)%futureStoryBeats.length+1;
   const total=mission.chapter<3?chapterMissions.length:futureStoryBeats.length-1;
@@ -533,7 +534,7 @@ function startVillainSequence(){
   setTimeout(()=>{showToast('VENOM • GREEN GOBLIN • DOC OCK DEFEATED');game.villainSequence=false;if(game.objective<storyMissions.length)setObjective(game.objective+1);},8000);
 }
 function bindUI(){
-  $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');});
+  $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');if(!game.sandmanRevealPlayed&&getStoryMission(game.objective).chapter===1){game.sandmanRevealPlayed=true;game.sandmanRevealRemaining=3;if(world.sandmanBackdrop)world.sandmanBackdrop.visible=true;}});
   $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
   document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
   $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);$('get-ready').addEventListener('click',()=>{startGreenGoblinFight();});
@@ -658,7 +659,9 @@ function updatePartnerSwing(partner,dt){
   else game.partnerWebLine.visible=false;
 }
 function updateWorld(dt){
-  game.time+=dt;game.marker.userData.glyph.rotation.y+=dt*1.1;game.marker.userData.glyph.position.y=17+Math.sin(game.time*2)*.5;
+  game.time+=dt;
+  if(game.sandmanRevealRemaining>0){game.sandmanRevealRemaining=Math.max(0,game.sandmanRevealRemaining-dt);if(game.sandmanRevealRemaining===0&&world.sandmanBackdrop)world.sandmanBackdrop.visible=false;}
+  game.marker.userData.glyph.rotation.y+=dt*1.1;game.marker.userData.glyph.position.y=17+Math.sin(game.time*2)*.5;
   const partner=game.partner;
   if(partner?.parent&&game.metMiles&&!game.milesKnockedOut){
     if(!game.swinging){
