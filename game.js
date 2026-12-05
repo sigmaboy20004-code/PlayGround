@@ -30,7 +30,7 @@ function init() {
 
   setTimeout(() => {
     createLighting(); buildCity(); createHero(); createActors(); createSandmanBackground(); createPickups(); bindUI(); resize();
-    camera.position.set(-5,9,21);camera.lookAt(-5,8,0);setObjective(0);
+    camera.position.set(-5,9,-15);camera.lookAt(-5,8,0);cameraYaw=Math.PI;game.direction.set(0,0,1);setObjective(0);
     ui.loading.classList.add('done');
     window.addEventListener('resize', resize);
     requestAnimationFrame(loop);
@@ -276,7 +276,7 @@ function createSandmanBackground(){
 function startSandmanFight(){
   if(game.sandmanFightStarted!==null||!world.sandmanBackdrop)return;
   const mission=getStoryMission(game.objective);
-  if(mission.chapter!==1)return;
+  if(mission.chapter!==1||mission.type!=='boss')return;
   const sandman=world.sandmanBackdrop;
   sandman.visible=true;
   game.sandmanFightStarted=game.time;
@@ -312,6 +312,8 @@ function finishSandmanEncounter(){
   game.sandmanFightStarted=null;game.sandmanFinale=false;game.combat=false;
   $('combat-banner').classList.remove('show');$('enemy-count').textContent='SANDMAN VANISHED';$('activity-name').textContent='CITY PATROL';
   showToast('SANDMAN DISAPPEARS INTO THE DUST');
+  const finishedObjective=game.objective;
+  if(getStoryMission(finishedObjective).type==='boss')setTimeout(()=>{if(game.objective===finishedObjective)setObjective(finishedObjective+1);},1100);
 }
 function createActors(){
   // Companion at the opening story signal.
@@ -369,6 +371,7 @@ const storyMissions=[
   {chapter:1,type:'relay',title:'FOLLOW THE<br>STRANGE SIGNAL',copy:'Recover the signal relay in Central Park.',label:'FIND RELAY',location:[91,-46]},
   {chapter:1,type:'scan',title:'TRACE THE<br>ROOFTOP PING',copy:'Scan the transmitter above the west side of Times Square.',label:'SCAN TRANSMITTER',location:[-145,70]},
   {chapter:1,type:'evidence',title:'A SECOND<br>FRAGMENT',copy:'Recover the signal fragment near the northern waterfront.',label:'RECOVER FRAGMENT',location:[190,-190]},
+  {chapter:1,type:'boss',title:'SAND IN THE<br>STREETS',copy:'A giant Sandman is bearing down on Manhattan. Reach him and hold the line for three minutes.',label:'FACE SANDMAN',location:[-78,100]},
   {chapter:1,type:'complete',title:'THE CITY IS<br>IN GOOD HANDS',copy:'Explore freely, stop crimes, and find the hidden relays.'},
   {chapter:2,type:'signal',title:'THE SIGNAL<br>RETURNS',copy:'Track the unexplained transmission to the Financial District.',label:'TRACE SIGNAL',location:[145,-132]},
   {chapter:2,type:'crime',title:'STATIC IN THE<br>STREETS',copy:'Stop the crew disrupting the signal near the waterfront.',label:'STOP THE CREW',location:[190,-180]},
@@ -493,6 +496,11 @@ function interact(){
     return;
   }
   if(mission.type==='crime'){showToast(world.enemies.length?'STOP THE HOSTILES FIRST':'AREA CLEAR');return;}
+  if(mission.type==='boss'){
+    if(p.distanceTo(game.marker.position)>10){showToast('GET CLOSER TO SANDMAN');return;}
+    if(game.sandmanFightStarted===null)startSandmanFight();
+    return;
+  }
   if(mission.type==='complete'||!mission.location||p.distanceTo(game.marker.position)>10){showToast('NOTHING TO INTERACT WITH HERE');return;}
   const lines={
     meet:['Miles: You made it. The signal bounced off every tower between here and the park.','Peter: Then we start with the source. Keep your comms open.','Miles: Always. And hey — try not to swing through the food carts this time.'],
@@ -590,7 +598,7 @@ function startVillainSequence(){
   setTimeout(()=>{showToast('VENOM • GREEN GOBLIN • DOC OCK DEFEATED');game.villainSequence=false;if(game.objective<storyMissions.length)setObjective(game.objective+1);},8000);
 }
 function bindUI(){
-  $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');if(!game.sandmanRevealPlayed&&getStoryMission(game.objective).chapter===1){game.sandmanRevealPlayed=true;startSandmanFight();}});
+  $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');});
   $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
   document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
   $('web-shoot-btn').addEventListener('click',webShoot);
