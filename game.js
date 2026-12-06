@@ -8,16 +8,16 @@ let renderer, scene, camera, clock;
 function init() {
   const openingThumbnail = $('opening-thumbnail');
   const intro = $('sony-intro');
-  setTimeout(() => openingThumbnail?.classList.add('done'), 9600);
+  setTimeout(() => openingThumbnail?.classList.add('done'), 2200);
   setTimeout(() => {
     openingThumbnail?.remove();
-    setTimeout(() => intro?.classList.add('done'), 3000);
-    setTimeout(() => intro?.remove(), 3400);
+    setTimeout(() => intro?.classList.add('done'), 900);
+    setTimeout(() => intro?.remove(), 1250);
     const cheerPage=$('sony-cheer-page');
-    setTimeout(()=>cheerPage?.classList.add('show'),3450);
-    setTimeout(()=>cheerPage?.classList.add('done'),5850);
-    setTimeout(()=>cheerPage?.remove(),6300);
-  }, 10000);
+    setTimeout(()=>cheerPage?.classList.add('show'),1300);
+    setTimeout(()=>cheerPage?.classList.add('done'),2800);
+    setTimeout(()=>cheerPage?.remove(),3200);
+  }, 2300);
 
   renderer = new THREE.WebGLRenderer({ canvas: ui.game, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7));
@@ -42,7 +42,7 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null, sandmanBackdrop: null, sandmanTanks: [] };
-const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], dialogueNextObjective:null, storyCinematic:null, toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false, villainFightStarted:null, villainFightDuration:0, villainFinale:false, sandmanRevealRemaining:0, sandmanRevealPlayed:false, sandmanFightStarted:null, sandmanFightDuration:180, sandmanFinale:false, sandmanFinaleTime:0 };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], dialogueNextObjective:null, storyCinematic:null, toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, acrobaticsCooldown:0, acrobaticsTime:0, chapterTrophies:new Set(), achievementUnlocked:false, replayScene:null, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false, villainFightStarted:null, villainFightDuration:0, villainFinale:false, sandmanRevealRemaining:0, sandmanRevealPlayed:false, sandmanFightStarted:null, sandmanFightDuration:180, sandmanFinale:false, sandmanFinaleTime:0 };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -511,7 +511,11 @@ function setObjective(index){
   ui['next-chapter'].innerHTML=`CHAPTER ${String(mission.chapter+1).padStart(2,'0')} <span>→</span>`;
   if(mission.type==='crime')startCrime(mission.location[0],mission.location[1],true);
   if(mission.chapter>1&&mission.index===storyMissions.findIndex(item=>item.chapter===mission.chapter))showToast(`CHAPTER ${chapter} • NEW LEAD`);
-  else if(complete)showToast(mission.chapter===1?'CHAPTER COMPLETE • FREE ROAM UNLOCKED':`CHAPTER ${chapter} COMPLETE`);
+  else if(complete){
+    game.chapterTrophies.add(mission.chapter);
+    if(game.chapterTrophies.size>=16&&!game.achievementUnlocked){game.achievementUnlocked=true;showToast('ACHIEVEMENT UNLOCKED • MANHATTAN, TOGETHER');}
+    else showToast(mission.chapter===1?'CHAPTER COMPLETE • FREE ROAM UNLOCKED':`CHAPTER ${chapter} COMPLETE • TROPHY EARNED`);
+  }
   updatePauseStats();
   const chapterThreeLastObjective=previousMission.chapter===3&&mission.chapter===4;
   if(chapterThreeLastObjective)startChapterFourSchoolScene();
@@ -659,6 +663,13 @@ function webShoot(){
   showToast(`WEB SHOT • ${target.boss||'OPPONENT'} STUNNED`);
 }
 function special(){if(game.specialCooldown>0||game.focus<35)return;game.focus-=35;game.specialCooldown=5;const hero=heroes[game.heroIndex];if(game.heroIndex===1){game.hero.userData.venomTime=1.1;for(const e of [...world.enemies])if(e.mesh.position.distanceTo(game.hero.position)<12)damageEnemy(e,2);showToast('VENOM BURST • SHOCKWAVE');}else{for(const e of [...world.enemies])if(e.mesh.position.distanceTo(game.hero.position)<9)damageEnemy(e,1);game.velocity.y+=8;showToast('FOCUS BURST • ENEMIES WEBBED');}}
+function acrobatics(){
+  if(game.acrobaticsCooldown>0||game.paused)return;
+  if(game.focus<100){showToast(`ACROBATICS NEEDS 100 FOCUS • ${Math.floor(game.focus)}/100`);return;}
+  game.focus-=100;game.acrobaticsCooldown=8;game.acrobaticsTime=.9;game.velocity.y=13;game.grounded=false;
+  for(const e of [...world.enemies])if(e.mesh.position.distanceTo(game.hero.position)<14)damageEnemy(e,2);
+  showToast('ACROBATICS • FULL-FOCUS AERIAL STRIKE');
+}
 function dodge(){if(game.dodgeTime>0||game.paused)return;game.dodgeTime=.42;const f=game.direction.clone();game.velocity.addScaledVector(f,12);game.velocity.y+=1.4;game.grounded=false;}
 function updateActiveHeroUI(){const h=heroes[game.heroIndex];ui['hero-name'].textContent=h.name;ui['hero-suit'].textContent=game.bundleIndex?bundles[game.bundleIndex-1].suit:h.suit;ui['character-avatar'].classList.toggle('miles',game.heroIndex===1);ui['character-avatar'].firstElementChild.textContent=h.initials;ui['power-label'].textContent=h.power;}
 function equipBundle(index){game.bundleIndex=index;const old=game.hero,position=old.position.clone(),rotation=old.rotation.y;scene.remove(old);game.hero=makeHumanoid(true,game.heroIndex,false,index);game.hero.position.copy(position);game.hero.rotation.y=rotation;scene.add(game.hero);updateActiveHeroUI();document.querySelectorAll('.bundle-card').forEach(button=>{const selected=Number(button.dataset.bundle)===index;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});showToast(index?`${bundles[index-1].name} EQUIPPED`:'DEFAULT SUIT EQUIPPED');}
@@ -735,8 +746,28 @@ function interact(){
   else dialogue(lines[mission.type]||['Signal data secured. We have a new lead to follow.'],'MILES & PETER');
 }
 function updateHeroUI(){const h=heroes[game.heroIndex];ui['health-fill'].style.width=game.health+'%';ui['health-text'].textContent=Math.round(game.health);ui['power-fill'].style.width=game.focus+'%';ui['power-note'].textContent=game.specialCooldown>0?'CHARGING':'READY';}
-function updatePauseStats(){$('pause-progress').textContent=Math.min(game.objective,3)*33+'%';}
-function triggerAction(action,down=true){if(!game.started||game.paused)return;if(action==='web'){if(down)beginSwing();else endSwing();}else if(down){if(action==='jump')jump();if(action==='climb')climb();if(action==='attack')attack();if(action==='webshoot')webShoot();if(action==='dodge')dodge();if(action==='special')special();if(action==='switch')switchHero();if(action==='camera')flipCameraView();}}
+function updatePauseStats(){
+  $('pause-progress').textContent=Math.min(100,Math.round(game.objective/Math.max(1,getStoryMission(game.objective).index)*100))+'%';
+  if($('trophy-count'))$('trophy-count').textContent=`${game.chapterTrophies.size} / 16`;
+  if($('achievement-status'))$('achievement-status').textContent=game.achievementUnlocked?'UNLOCKED':'LOCKED';
+}
+function replayChapterScene(sceneName){
+  const mission=getStoryMission(game.objective);
+  if(!sceneName)return;
+  closeMap(false);
+  if(!ui['pause-screen'].classList.contains('hidden'))togglePause();
+  game.replayScene=sceneName;
+  game.dialogueNextObjective=null;
+  const lines={aftermath:['Witness: We saw the attack from the corner. Then the two Spider-Men drew the danger away.','Miles: That is the part we came back to remember.'],witness:['Witness: I filmed the rooftops during the attack.','Miles: Did you see anything fall toward the park?','Peter: That gives us a place to start.'],signal:['Miles: The recovered fragments are repeating a pattern.','Peter: Three pulses, then a pause.','Miles: It is deliberate.'],analyst:['Miles: These logs contain an identity mask.','Peter: The beacon operator used the same cadence at every scene.'],informant:['Shopkeeper: Someone asked for compact relay parts late last night.','Peter: A red insignia and a heading toward the waterfront.'],resolve:['Miles: The evidence lines up.','Peter: We divide the search and keep civilians clear.'],street:['Resident: Nobody in the neighborhood has slept much.','Miles: We are checking every relay, block by block.'],debrief:['Miles: We have been through worse.','Peter: We stop chasing and make them explain the next move.'],reveal:['Miles: The latest scan exposed a second marker.','Peter: It is a villain’s signature.']}[sceneName]||['Miles: Replay saved.','Peter: Remember every detail before the next move.'];
+  dialogue(lines,'CHAPTER SCENE');
+}
+function renderChapterReplayList(){
+  const list=$('chapter-replay-list');if(!list)return;
+  const scenes=storyMissions.filter(item=>item.type==='cinematic');
+  list.innerHTML=scenes.map((item,i)=>`<button type="button" data-replay="${item.scene}">CHAPTER ${String(item.chapter).padStart(2,'0')} · ${item.title.replace(/<br>/g,' ')} <b>▶</b></button>`).join('');
+  list.querySelectorAll('[data-replay]').forEach(button=>button.addEventListener('click',()=>replayChapterScene(button.dataset.replay)));
+}
+function triggerAction(action,down=true){if(!game.started||game.paused)return;if(action==='web'){if(down)beginSwing();else endSwing();}else if(down){if(action==='jump')jump();if(action==='climb')climb();if(action==='attack')attack();if(action==='webshoot')webShoot();if(action==='dodge')dodge();if(action==='special')special();if(action==='acrobatics')acrobatics();if(action==='switch')switchHero();if(action==='camera')flipCameraView();}}
 function jump(){if(game.grounded){game.velocity.y=9.5;game.grounded=false;game.jumpTime=0;}else if(game.swinging){endSwing();game.velocity.y=Math.max(game.velocity.y,9);game.velocity.addScaledVector(game.direction,4);}}
 function climb(){
   const hero=game.hero;
@@ -905,11 +936,11 @@ function bindUI(){
   $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
   document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
   $('web-shoot-btn').addEventListener('click',webShoot);
-  $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);$('get-ready').addEventListener('click',()=>{startGreenGoblinFight();});
+  $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('replay-scenes-btn')?.addEventListener('click',()=>{togglePause();openMap();renderChapterReplayList();});$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);$('get-ready').addEventListener('click',()=>{startGreenGoblinFight();});
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();game.input[e.code]=true;if(e.repeat)return;
     if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();return;}
     if(game.paused||game.chapterFourScene)return;
-    if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyG')webShoot();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='KeyV')flipCameraView();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC')climb();
+    if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyG')webShoot();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='KeyK')acrobatics();if(e.code==='KeyV')flipCameraView();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC')climb();
   });
   window.addEventListener('keyup',e=>{game.input[e.code]=false;if(e.code==='KeyR')endSwing();});
   ui.game.addEventListener('pointerdown',e=>{if(e.button===0&&game.started){beginSwing();ui.game.setPointerCapture?.(e.pointerId);}if(e.button===2){dragging=true;lastPointer={x:e.clientX,y:e.clientY};}});
