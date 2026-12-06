@@ -443,49 +443,62 @@ const storyMissions=[
   {chapter:1,type:'relay',title:'FOLLOW THE<br>STRANGE SIGNAL',copy:'Recover the signal relay in Central Park.',label:'FIND RELAY',location:[91,-46]},
   {chapter:1,type:'scan',title:'TRACE THE<br>ROOFTOP PING',copy:'Scan the transmitter above the west side of Times Square.',label:'SCAN TRANSMITTER',location:[-145,70]},
   {chapter:1,type:'evidence',title:'A SECOND<br>FRAGMENT',copy:'Recover the signal fragment near the northern waterfront.',label:'RECOVER FRAGMENT',location:[190,-190]},
+  {chapter:1,type:'scan',title:'A SIGNAL<br>UNDER THE PARK',copy:'Scan a buried relay and confirm the transmission is spreading.',label:'SCAN PARK RELAY',location:[35,155]},
+  {chapter:1,type:'evidence',title:'THE LAST<br>COORDINATES',copy:'Recover the final set of coordinates before the signal goes dark.',label:'RECOVER DATA',location:[-185,-115]},
   {chapter:1,type:'boss',title:'SAND IN THE<br>STREETS',copy:'A giant Sandman is bearing down on Manhattan. Reach him and hold the line for three minutes.',label:'FACE SANDMAN',location:[-78,100]},
   {chapter:1,type:'complete',title:'THE CITY IS<br>IN GOOD HANDS',copy:'Explore freely, stop crimes, and find the hidden relays.'},
   {chapter:2,type:'signal',title:'THE SIGNAL<br>RETURNS',copy:'Track the unexplained transmission to the Financial District.',label:'TRACE SIGNAL',location:[145,-132]},
   {chapter:2,type:'crime',title:'STATIC IN THE<br>STREETS',copy:'Stop the crew disrupting the signal near the waterfront.',label:'STOP THE CREW',location:[190,-180]},
   {chapter:2,type:'device',title:'SILENCE THE<br>BEACON',copy:'Locate the hidden beacon and identify who activated it.',label:'DISABLE BEACON',location:[190,-90]},
+  {chapter:2,type:'scan',title:'A FALSE<br>TRAIL',copy:'Scan the decoy relay and separate its signal from the real transmission.',label:'SCAN DECOY',location:[65,-155]},
+  {chapter:2,type:'evidence',title:'WHO LEFT<br>THE BEACON?',copy:'Recover the beacon logs and identify the next lead.',label:'RECOVER LOGS',location:[-70,185]},
   {chapter:2,type:'complete',title:'A NEW THREAD<br>TO FOLLOW',copy:'The signal is moving again. The city still needs you.'}
 ];
 const futureStoryBeats=[
   {type:'signal',title:'THE NEXT<br>LEAD',copy:'A new signal has appeared. Reach it to continue the story.',label:'NEW LEAD',location:[-145,-132]},
   {type:'crime',title:'A CITYWIDE<br>DISTRACTION',copy:'Stop the crew taking advantage of the strange transmission.',label:'STOP THE CREW',location:[-190,175]},
   {type:'evidence',title:'FOLLOW THE<br>TRAIL',copy:'Recover the evidence and find out where the signal leads.',label:'RECOVER EVIDENCE',location:[130,180]},
+  {type:'scan',title:'A SECOND<br>FREQUENCY',copy:'Scan a nearby relay to pinpoint the transmission’s source.',label:'SCAN RELAY',location:[35,-155]},
+  {type:'evidence',title:'SECURE THE<br>DATA',copy:'Recover the final data packet and pass it to Miles for analysis.',label:'SECURE DATA',location:[175,70]},
   {type:'complete',title:'THE STORY<br>CONTINUES',copy:'Explore freely, stop crimes, and follow the next lead.'}
 ];
 function getStoryMission(index){
   if(storyMissions[index])return {...storyMissions[index],index};
   const offset=index-storyMissions.length,chapter=3+Math.floor(offset/futureStoryBeats.length),beatIndex=offset%futureStoryBeats.length;
   const beat={...futureStoryBeats[beatIndex]};
-  const chapterBeats={
-    15:{1:{type:'villain',title:'SYMBIOTE IN THE<br>SHADOWS',copy:'Venom has appeared in the district. Reach the marker and stop him.',label:'FIGHT VENOM',location:[-115,92],villain:'venom'}},
-    16:{0:{type:'villain',title:'VENOM RETURNS<br>TO MANHATTAN',copy:'Venom is back. Find him before he reaches the waterfront.',label:'STOP VENOM',location:[145,-132],villain:'venom'},2:{type:'villain',title:'TENTACLES IN THE<br>FINANCIAL DISTRICT',copy:'Doctor Octopus is tearing through the district. Take him down.',label:'FIGHT DOC OCK',location:[190,-90],villain:'doc-ock'}},
-    17:{0:{type:'villain',title:'THE DOCTOR<br>IS IN',copy:'Doctor Octopus is waiting near the old laboratory. Stop his attack.',label:'FIGHT DOC OCK',location:[-145,-132],villain:'doc-ock'}},
-    27:{3:{type:'villainFinale',title:'THE LAST<br>STAND',copy:'Face Venom in a final battle. He will not let either Spider-Man leave standing.',label:'FACE VENOM',location:[-190,175],villain:'venom-final'}}
+  const villainBeats={
+    4:{
+      1:{type:'villain',title:'SYMBIOTE IN THE<br>SHADOWS',copy:'Venom has appeared in the district. Reach the marker and stop him.',label:'FIGHT VENOM',location:[-115,92],villain:'venom'},
+      3:{type:'villain',title:'TENTACLES IN THE<br>FINANCIAL DISTRICT',copy:'Doctor Octopus is tearing through the district. Take him down.',label:'FIGHT DOC OCK',location:[190,-90],villain:'doc-ock'}
+    },
+    5:{
+      1:{type:'villain',title:'VENOM RETURNS<br>TO MANHATTAN',copy:'Venom is back. Find him before he reaches the waterfront.',label:'STOP VENOM',location:[145,-132],villain:'venom'},
+      3:{type:'villain',title:'THE DOCTOR<br>IS IN',copy:'Doctor Octopus is waiting near the old laboratory. Stop his attack.',label:'FIGHT DOC OCK',location:[-145,-132],villain:'doc-ock'}
+    },
+    7:{
+      4:{type:'villainFinale',title:'THE LAST<br>STAND',copy:'Face Venom in a final battle. He will not let either Spider-Man leave standing.',label:'FACE VENOM',location:[-190,175],villain:'venom-final'}
+    }
   };
-  return {...beat,...(chapterBeats[chapter]?.[beatIndex]||{}),chapter,index};
+  return {...beat,...(villainBeats[chapter]?.[beatIndex]||{}),chapter,beatIndex,index};
 }
+function isGreenGoblinGate(mission){return mission.type==='signal'&&(mission.chapter===6||mission.chapter===15);}
 function setObjective(index){
   const previousMission=getStoryMission(game.objective),mission=getStoryMission(index),chapter=String(mission.chapter).padStart(2,'0'),complete=mission.type==='complete';
   game.objective=index;game.missionComplete=complete;game.combat=false;
   if(world.sandmanBackdrop&&mission.chapter!==1&&game.sandmanFightStarted!==null)finishSandmanEncounter();
   const chapterMissions=storyMissions.filter(item=>item.chapter===mission.chapter&&!['complete'].includes(item.type));
-  const step=mission.chapter<3?chapterMissions.findIndex(item=>storyMissions.indexOf(item)===index)+1:(index-storyMissions.length)%futureStoryBeats.length+1;
-  const total=mission.chapter<3?chapterMissions.length:futureStoryBeats.length-1;
+  const step=mission.chapter<3?chapterMissions.findIndex(item=>storyMissions.indexOf(item)===index)+1:mission.beatIndex+1;
+  const total=mission.chapter<3?chapterMissions.length:futureStoryBeats.filter(item=>item.type!=='complete').length;
   ui['mission-bar'].style.width=(complete?100:Math.round((step-1)/total*100))+'%';
   ui['mission-step'].textContent=complete?'CHAPTER COMPLETE':`OBJECTIVE ${String(step).padStart(2,'0')} / ${String(total).padStart(2,'0')}`;
   ui['mission-label'].textContent=`STORY • CHAPTER ${chapter}${complete?' COMPLETE':''}`;
   ui['mission-title'].innerHTML=mission.title;ui['mission-copy'].textContent=mission.copy;
   ui['objective-marker'].style.display=complete?'none':'block';game.marker.visible=!complete;
   if(!complete){game.marker.position.set(mission.location[0],0,mission.location[1]);game.marker.userData.kind=mission.type;}
-  const goblinGate=mission.chapter===6&&mission.type==='signal';
-  const goblinEncounter=mission.chapter===15&&mission.type==='signal';
+  const goblinGate=isGreenGoblinGate(mission);
   ui['next-chapter'].classList.toggle('show',complete);
-  $('get-ready').classList.toggle('show',goblinGate||goblinEncounter);
-  $('get-ready').innerHTML=(goblinGate||goblinEncounter)?'FACE GREEN GOBLIN <span>↗</span>':'GET READY <span>↗</span>';
+  $('get-ready').classList.toggle('show',goblinGate);
+  $('get-ready').innerHTML=goblinGate?'FACE GREEN GOBLIN <span>↗</span>':'GET READY <span>↗</span>';
   ui['next-chapter'].innerHTML=`CHAPTER ${String(mission.chapter+1).padStart(2,'0')} <span>→</span>`;
   if(mission.type==='crime')startCrime(mission.location[0],mission.location[1],true);
   if(mission.chapter>1&&mission.index===storyMissions.findIndex(item=>item.chapter===mission.chapter))showToast(`CHAPTER ${chapter} • NEW LEAD`);
@@ -581,7 +594,7 @@ function speakDialogue(text,speaker){
 function dialogue(lines,speaker='PETER'){game.dialogueLines=Array.isArray(lines)?lines:[lines];game.dialogueIndex=0;ui.speaker.textContent=speaker;ui['dialogue-text'].textContent=game.dialogueLines[0];speakDialogue(game.dialogueLines[0],speaker);ui.dialogue.classList.add('visible');game.paused=true;}
 function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if('speechSynthesis'in window)speechSynthesis.cancel();if(game.objective===0){game.metMiles=true;switchHero(false);showToast('MILES JOINED YOU • YOU ARE NOW PLAYING AS MILES');}const next=game.dialogueNextObjective;game.dialogueNextObjective=null;if(Number.isInteger(next))setObjective(next);return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];speakDialogue(game.dialogueLines[game.dialogueIndex],ui.speaker.textContent);}
 function nearestAnchor(from=game.hero.position,requireAbove=true){let best=null,bestD=88;for(const b of world.buildings){const x=THREE.MathUtils.clamp(from.x,b.x-b.w*.48,b.x+b.w*.48),z=THREE.MathUtils.clamp(from.z,b.z-b.d*.48,b.z+b.d*.48),pt=new THREE.Vector3(x,b.h+1,z),d=pt.distanceTo(from);if(d<bestD&&(!requireAbove||pt.y>from.y+2)){best=pt;bestD=d;}}return best;}
-function beginSwing(){if(game.swinging)return;const anchor=nearestAnchor();if(!anchor){showToast('NO BUILDING IN WEB RANGE');return;}game.swinging=true;game.anchor=anchor;game.ropeLength=THREE.MathUtils.clamp(anchor.distanceTo(game.hero.position),15,31);game.grounded=false;game.velocity.y=Math.max(game.velocity.y,2);}
+function beginSwing(){if(game.paused||game.chapterFourScene||game.swinging)return;const anchor=nearestAnchor();if(!anchor){showToast('NO BUILDING IN WEB RANGE');return;}game.swinging=true;game.anchor=anchor;game.ropeLength=THREE.MathUtils.clamp(anchor.distanceTo(game.hero.position),15,31);game.grounded=false;game.velocity.y=Math.max(game.velocity.y,2);}
 function endSwing(){game.swinging=false;game.anchor=null;ui['power-note'].textContent='READY';}
 function webZip(){const anchor=nearestAnchor();if(!anchor)return showToast('NO WEB ANCHOR IN RANGE');const d=anchor.clone().sub(game.hero.position).normalize();game.velocity.addScaledVector(d,27);game.velocity.y+=5;game.grounded=false;game.focus=Math.max(0,game.focus-8);showToast('WEB ZIP');}
 function nearestSandmanTank(maxDistance){
@@ -641,6 +654,7 @@ function dodge(){if(game.dodgeTime>0||game.paused)return;game.dodgeTime=.42;cons
 function updateActiveHeroUI(){const h=heroes[game.heroIndex];ui['hero-name'].textContent=h.name;ui['hero-suit'].textContent=game.bundleIndex?bundles[game.bundleIndex-1].suit:h.suit;ui['character-avatar'].classList.toggle('miles',game.heroIndex===1);ui['character-avatar'].firstElementChild.textContent=h.initials;ui['power-label'].textContent=h.power;}
 function equipBundle(index){game.bundleIndex=index;const old=game.hero,position=old.position.clone(),rotation=old.rotation.y;scene.remove(old);game.hero=makeHumanoid(true,game.heroIndex,false,index);game.hero.position.copy(position);game.hero.rotation.y=rotation;scene.add(game.hero);updateActiveHeroUI();document.querySelectorAll('.bundle-card').forEach(button=>{const selected=Number(button.dataset.bundle)===index;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});showToast(index?`${bundles[index-1].name} EQUIPPED`:'DEFAULT SUIT EQUIPPED');}
 function switchHero(showMessage=true){
+  if(game.paused||game.chapterFourScene)return;
   if(!game.metMiles){showToast('MEET MILES BEFORE YOU CAN SWITCH HEROES');return;}
   if(game.heroIndex===0){
     const peter=game.hero, miles=game.partner;
@@ -658,6 +672,7 @@ function switchHero(showMessage=true){
   game.heroIndex=1-game.heroIndex;updateActiveHeroUI();if(showMessage)showToast(`${heroes[game.heroIndex].name} • SUIT UP`);
 }
 function interact(){
+  if(game.paused||game.chapterFourScene)return;
   const mission=getStoryMission(game.objective),p=game.hero.position;
   const foodStand=(world.foodStands||[]).find(stand=>p.distanceTo(stand.position)<5.2);
   if(foodStand){
@@ -742,8 +757,7 @@ function startGreenGoblinFight(){
   if(game.greenGoblin?.parent||game.paused)return;
   if(!game.metMiles){showToast('MEET MILES FIRST');return;}
   const mission=getStoryMission(game.objective);
-  const goblinEncounter=(mission.chapter===6||mission.chapter===15)&&mission.type==='signal';
-  if(!goblinEncounter){showToast('GREEN GOBLIN IS NOT ACTIVE HERE');return;}
+  if(!isGreenGoblinGate(mission)){showToast('GREEN GOBLIN IS NOT ACTIVE HERE');return;}
   game.goblinFightChapter=mission.chapter;
   const p=game.hero.position.clone();
   const facing=new THREE.Vector3(Math.sin(game.hero.rotation.y),0,Math.cos(game.hero.rotation.y));
@@ -870,7 +884,8 @@ function bindUI(){
   $('web-shoot-btn').addEventListener('click',webShoot);
   $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);$('get-ready').addEventListener('click',()=>{startGreenGoblinFight();});
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();game.input[e.code]=true;if(e.repeat)return;
-    if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();}
+    if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();return;}
+    if(game.paused||game.chapterFourScene)return;
     if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyG')webShoot();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='KeyV')flipCameraView();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC')climb();
   });
   window.addEventListener('keyup',e=>{game.input[e.code]=false;if(e.code==='KeyR')endSwing();});
