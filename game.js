@@ -37,6 +37,14 @@ function init() {
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null, sandmanBackdrop: null, sandmanTanks: [] };
 const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], dialogueNextObjective:null, storyCinematic:null, toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, acrobaticsCooldown:0, acrobaticsTime:0, chapterTrophies:new Set(), achievementUnlocked:false, replayScene:null, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false, villainFightStarted:null, villainFightDuration:0, villainFinale:false, sandmanRevealRemaining:0, sandmanRevealPlayed:false, sandmanFightStarted:null, sandmanFightDuration:180, sandmanFinale:false, sandmanFinaleTime:0, introCinematic:false, introElapsed:0, introSign:null };
+const modeState={active:null,tutorialStep:0,peter:100,miles:100,evading:false,finished:false};
+const tutorialSteps=[
+  {id:'move',label:'Move with WASD or the arrow keys.'},
+  {id:'jump',label:'Jump with SPACE.'},
+  {id:'punch',label:'Land a punch with J or the PUNCH button.'},
+  {id:'dodge',label:'Dodge with SHIFT or the DODGE button.'},
+  {id:'power',label:'Use your power with X or the POWER button.'}
+];
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -528,6 +536,7 @@ function setObjective(index){
     else showToast(mission.chapter===1?'CHAPTER COMPLETE • FREE ROAM UNLOCKED':`CHAPTER ${chapter} COMPLETE • TROPHY EARNED`);
   }
   updatePauseStats();
+  updateModeLocks();
   const chapterThreeLastObjective=previousMission.chapter===3&&mission.chapter===4;
   if(chapterThreeLastObjective)startChapterFourSchoolScene();
 }
@@ -788,6 +797,71 @@ function updatePauseStats(){
   $('pause-progress').textContent=Math.min(100,Math.round(game.objective/Math.max(1,getStoryMission(game.objective).index)*100))+'%';
   if($('trophy-count'))$('trophy-count').textContent=`${game.chapterTrophies.size} / 16`;
   if($('achievement-status'))$('achievement-status').textContent=game.achievementUnlocked?'UNLOCKED':'LOCKED';
+  updateModeLocks();
+}
+function isChapter19Unlocked(){return getStoryMission(game.objective).chapter>=19;}
+function updateModeLocks(){
+  const unlocked=isChapter19Unlocked();
+  for(const [buttonId,labelId] of [['tutorial-btn','tutorial-lock'],['one-v-one-btn','one-v-one-lock']]){
+    const button=$(buttonId),label=$(labelId);if(!button||!label)continue;
+    button.disabled=!unlocked;button.setAttribute('aria-disabled',String(!unlocked));
+    label.textContent=unlocked?'UNLOCKED':'LOCKED • CHAPTER 19';
+  }
+}
+function openMode(mode){
+  if(!isChapter19Unlocked()){showToast('MODE LOCKED • REACH CHAPTER 19');return;}
+  modeState.active=mode;game.paused=true;game.joy.x=game.joy.y=0;
+  ui['pause-screen'].classList.add('hidden');$('mode-screen').classList.remove('hidden');
+  $('mode-kicker').textContent='CHAPTER 19 • TRAINING GROUNDS';
+  if(mode==='tutorial'){
+    modeState.tutorialStep=0;$('mode-title').textContent='TUTORIAL';
+    $('mode-arena').classList.add('tutorial-arena');$('mode-actions').classList.remove('hidden');
+    $('peter-score').textContent='YOU';$('miles-score').textContent='GUIDE';
+    $('mode-copy').textContent=`STEP 1 / ${tutorialSteps.length} — ${tutorialSteps[0].label}`;
+  }else{
+    modeState.peter=100;modeState.miles=100;modeState.evading=false;modeState.finished=false;
+    $('mode-title').textContent='1V1 DUEL';$('mode-arena').classList.remove('tutorial-arena');$('mode-actions').classList.remove('hidden');
+    updateDuelDisplay('Peter vs. Miles. Punch to attack, dodge to evade the next counter, and power to hit hard.');
+  }
+}
+function closeMode(){
+  if(!modeState.active)return;
+  modeState.active=null;$('mode-screen').classList.add('hidden');
+  if(game.started&&!ui['pause-screen'].classList.contains('hidden'))game.paused=true;
+  else{ui['pause-screen'].classList.remove('hidden');game.paused=true;updatePauseStats();}
+}
+function completeTutorialAction(action){
+  if(modeState.active!=='tutorial')return;
+  const step=tutorialSteps[modeState.tutorialStep];if(!step||step.id!==action)return;
+  modeState.tutorialStep++;
+  if(modeState.tutorialStep>=tutorialSteps.length){$('mode-copy').textContent='TRAINING COMPLETE — movement and combat basics mastered.';showToast('TUTORIAL COMPLETE');return;}
+  const next=tutorialSteps[modeState.tutorialStep];$('mode-copy').textContent=`STEP ${modeState.tutorialStep+1} / ${tutorialSteps.length} — ${next.label}`;
+}
+function tutorialKeyAction(code){
+  if(modeState.active!=='tutorial')return false;
+  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))completeTutorialAction('move');
+  else if(code==='Space')completeTutorialAction('jump');
+  else if(code==='KeyJ')completeTutorialAction('punch');
+  else if(code==='ShiftLeft'||code==='ShiftRight')completeTutorialAction('dodge');
+  else if(code==='KeyX')completeTutorialAction('power');
+  return true;
+}
+function modeAction(action){
+  if(modeState.active==='tutorial'){
+    if(action==='punch'||action==='dodge'||action==='power')completeTutorialAction(action);
+    else showToast('FOLLOW THE CURRENT TRAINING STEP');
+    return;
+  }
+  if(modeState.active!=='duel'||modeState.finished)return;
+  if(action==='dodge')modeState.evading=true;
+  else if(action==='punch')modeState.miles=Math.max(0,modeState.miles-12);
+  else if(action==='power')modeState.miles=Math.max(0,modeState.miles-28);
+  if(modeState.miles===0){modeState.finished=true;updateDuelDisplay('PETER WINS — DUEL COMPLETE.');return;}
+  if(modeState.evading){modeState.evading=false;updateDuelDisplay(`Miles countered, but you dodged! Peter ${modeState.peter} · Miles ${modeState.miles}.`);}
+  else{modeState.peter=Math.max(0,modeState.peter-10);if(modeState.peter===0){modeState.finished=true;updateDuelDisplay('MILES WINS — CLOSE MATCH.');return;}updateDuelDisplay(`Miles countered. Peter ${modeState.peter} · Miles ${modeState.miles}.`);}
+}
+function updateDuelDisplay(message){
+  $('peter-score').textContent=String(modeState.peter);$('miles-score').textContent=String(modeState.miles);$('mode-copy').textContent=message;
 }
 function replayChapterScene(sceneName){
   if(!sceneName)return;
@@ -984,8 +1058,15 @@ function bindUI(){
   document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
   $('web-shoot-btn').addEventListener('click',webShoot);
   $('pause-btn').addEventListener('click',togglePause);$('resume-btn').addEventListener('click',togglePause);$('map-toggle').addEventListener('click',openMap);$('map-close').addEventListener('click',closeMap);$('replay-scenes-btn')?.addEventListener('click',()=>{togglePause();openMap();renderChapterReplayList();});$('switch-btn').addEventListener('click',switchHero);$('dialogue-next').addEventListener('click',advanceDialogue);ui['interaction-prompt'].addEventListener('click',interact);ui['next-chapter'].addEventListener('click',advanceChapter);$('get-ready').addEventListener('click',()=>{startGreenGoblinFight();});
+  $('tutorial-btn')?.addEventListener('click',()=>openMode('tutorial'));
+  $('one-v-one-btn')?.addEventListener('click',()=>openMode('duel'));
+  $('mode-close')?.addEventListener('click',closeMode);
+  $('mode-punch')?.addEventListener('click',()=>modeAction('punch'));
+  $('mode-dodge')?.addEventListener('click',()=>modeAction('dodge'));
+  $('mode-power')?.addEventListener('click',()=>modeAction('power'));
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();game.input[e.code]=true;if(e.repeat)return;
-    if(e.code==='Escape'){if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();return;}
+    if(e.code==='Escape'){if(modeState.active){closeMode();return;}if(!ui['map-screen'].classList.contains('hidden'))closeMap();else togglePause();return;}
+    if(modeState.active){tutorialKeyAction(e.code);return;}
     if(game.paused||game.chapterFourScene)return;
     if(e.code==='KeyE')interact();if(e.code==='KeyQ')switchHero();if(e.code==='KeyF')webZip();if(e.code==='KeyG')webShoot();if(e.code==='KeyJ')attack();if(e.code==='KeyX')special();if(e.code==='KeyK')acrobatics();if(e.code==='KeyV')flipCameraView();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='Space')jump();if(e.code==='KeyC')climb();
   });
@@ -1081,7 +1162,7 @@ function updateHero(dt){
 }
 function animateHero(dt,moving){const h=game.hero;h.userData.anim=(h.userData.anim||0)+dt*(moving?9:2.1);const t=h.userData.anim,amp=moving?.55:.035;
   h.rotation.z*=.88;
-  for(const [limb,phase] of [[h.userData.leftArm,Math.PI],[h.userData.rightArm,0],[h.userData.leftLeg,0],[h.userData.rightLeg,Math.PI]])if(limb)limb.rotation.x=Math.sin(t+phase)*amp;
+  for(const [limb,phase] of [[h.userData.leftArm,Math.PI],[h.userData.rightArm,0],[h.userData.leftLeg,0],[h.userData.rightLeg,Math.PI]])if(limb){limb.rotation.x=moving?Math.sin(t+phase)*amp:0;limb.rotation.z*=.88;}
   if(game.swinging){h.userData.leftArm.rotation.x=-2.2;h.userData.rightArm.rotation.x=-2.2;}
   if(h.userData.attackTime>0){h.userData.attackTime-=dt;h.userData.rightArm.rotation.x=-2.35;h.userData.leftArm.rotation.x=-1.8;}
   if(game.dodgeTime>0){const progress=Math.min(1,(.42-game.dodgeTime)/.42);h.rotation.z=Math.sin(progress*Math.PI)*-1.25;h.userData.leftArm.rotation.x=-2.15;h.userData.rightArm.rotation.x=-2.15;h.userData.leftLeg.rotation.x=.75;h.userData.rightLeg.rotation.x=-.75;}
