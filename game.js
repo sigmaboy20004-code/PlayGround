@@ -8,16 +8,10 @@ let renderer, scene, camera, clock;
 function init() {
   const openingThumbnail = $('opening-thumbnail');
   const intro = $('sony-intro');
-  setTimeout(() => openingThumbnail?.classList.add('done'), 2200);
-  setTimeout(() => {
-    openingThumbnail?.remove();
-    setTimeout(() => intro?.classList.add('done'), 900);
-    setTimeout(() => intro?.remove(), 1250);
-    const cheerPage=$('sony-cheer-page');
-    setTimeout(()=>cheerPage?.classList.add('show'),1300);
-    setTimeout(()=>cheerPage?.classList.add('done'),2800);
-    setTimeout(()=>cheerPage?.remove(),3200);
-  }, 2300);
+  setTimeout(() => openingThumbnail?.classList.add('done'), 1100);
+  setTimeout(() => openingThumbnail?.remove(), 1500);
+  setTimeout(() => intro?.classList.add('done'), 2300);
+  setTimeout(() => intro?.remove(), 2700);
 
   renderer = new THREE.WebGLRenderer({ canvas: ui.game, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7));
@@ -42,7 +36,7 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null, sandmanBackdrop: null, sandmanTanks: [] };
-const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], dialogueNextObjective:null, storyCinematic:null, toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, acrobaticsCooldown:0, acrobaticsTime:0, chapterTrophies:new Set(), achievementUnlocked:false, replayScene:null, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false, villainFightStarted:null, villainFightDuration:0, villainFinale:false, sandmanRevealRemaining:0, sandmanRevealPlayed:false, sandmanFightStarted:null, sandmanFightDuration:180, sandmanFinale:false, sandmanFinaleTime:0 };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], dialogueNextObjective:null, storyCinematic:null, toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, acrobaticsCooldown:0, acrobaticsTime:0, chapterTrophies:new Set(), achievementUnlocked:false, replayScene:null, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false, villainFightStarted:null, villainFightDuration:0, villainFinale:false, sandmanRevealRemaining:0, sandmanRevealPlayed:false, sandmanFightStarted:null, sandmanFightDuration:180, sandmanFinale:false, sandmanFinaleTime:0, introCinematic:false, introElapsed:0, introSign:null };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -160,7 +154,7 @@ function createSchool(x,z){
   school.add(meshBox(3.2,5,.4,dark,0,2.5,8.9));
   const sign=meshBox(8,1.25,.25,mat(0xe4c56f,.6),0,11.1,8.9);school.add(sign);
   school.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(school);
-  world.school={position:new THREE.Vector3(x,0,z),name:'MIDTOWN HIGH'};
+  world.school={position:new THREE.Vector3(x,0,z),name:'MIDTOWN HIGH',mesh:school};
 }
 function buildCity(){createCityTextureGround();}
 
@@ -268,11 +262,28 @@ function makeHumanoid(isHero, heroIndex=0, enemy=false, bundleIndex=0, schoolClo
 }
 function createHero(){
   game.hero=makeHumanoid(true,0,false,game.bundleIndex);game.hero.position.set(-5,0,0);game.hero.rotation.y=0;scene.add(game.hero);
+  createIntroSign();game.introCinematic=true;
   game.marker=new THREE.Group();game.marker.position.set(-55,0,70);scene.add(game.marker);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.12,8,28),new THREE.MeshBasicMaterial({color:0xf0b961}));ring.rotation.x=Math.PI/2;ring.position.y=.2;game.marker.add(ring);
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.03,.38,16,12,1,true),new THREE.MeshBasicMaterial({color:0xe8b664,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.y=9;game.marker.add(beam);
   const glyph=new THREE.Mesh(new THREE.OctahedronGeometry(.7),new THREE.MeshStandardMaterial({color:0xffe5ad,emissive:0xe79a3d,emissiveIntensity:1.5}));glyph.position.y=17;game.marker.add(glyph);game.marker.userData.glyph=glyph;
   game.webLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xf4eee1,linewidth:2}));scene.add(game.webLine);game.webLine.visible=false;
+}
+function createIntroSign(){
+  const sign=new THREE.Group();sign.position.set(-1.6,0,15);game.introSign=sign;
+  const postMat=mat(0x454a48,.72,.24),frameMat=mat(0x26373a,.42,.4);
+  for(const x of [-1.65,1.65])sign.add(meshBox(.16,3.8,.18,postMat,x,1.9,0));
+  const board=new THREE.Group();board.position.y=4.05;sign.add(board);
+  board.add(meshBox(4.15,1.9,.26,frameMat,0,0,0));
+  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=352;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#15313a';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle='#e7b45f';ctx.lineWidth=12;ctx.strokeRect(12,12,canvas.width-24,canvas.height-24);
+  ctx.fillStyle='#f6ead0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 76px Arial';ctx.fillText('MANHATTAN',canvas.width/2,120);
+  ctx.fillStyle='#f1bd67';ctx.font='700 54px Arial';ctx.fillText('IS YOURS',canvas.width/2,235);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(3.92,1.68),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));face.position.z=.145;board.add(face);
+  const cap=meshBox(4.5,.16,.42,mat(0xdaa953,.42,.28),0,1.02,0);board.add(cap);
+  sign.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});scene.add(sign);
 }
 function createSandmanBackground(){
   // Sandman is a distant Chapter 1 set piece, not an active combat enemy.
@@ -520,55 +531,82 @@ function setObjective(index){
   const chapterThreeLastObjective=previousMission.chapter===3&&mission.chapter===4;
   if(chapterThreeLastObjective)startChapterFourSchoolScene();
 }
+function createSchoolPresentationRoom(position){
+  const room=new THREE.Group();room.position.copy(position);
+  const wall=mat(0xc8c3b4,.92),floor=mat(0x756b5a,.86),trim=mat(0x39464a,.68),desk=mat(0x72583f,.72),metal=mat(0x394348,.58,.18),screenFrame=mat(0x26373a,.55),screenMat=new THREE.MeshBasicMaterial({map:(()=>{const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;const ctx=canvas.getContext('2d');const grad=ctx.createLinearGradient(0,0,1024,512);grad.addColorStop(0,'#e7e4d7');grad.addColorStop(1,'#c7d5d0');ctx.fillStyle=grad;ctx.fillRect(0,0,1024,512);ctx.fillStyle='#294a4d';ctx.font='700 54px Arial';ctx.fillText('MIDTOWN HIGH  •  SCIENCE SEMINAR',52,100);ctx.fillStyle='#253b4b';ctx.font='700 76px Arial';ctx.fillText('THE CITY IN MOTION',52,230);ctx.fillStyle='#49655f';ctx.font='38px Arial';ctx.fillText('How people, streets & green spaces shape urban heat',52,310);ctx.strokeStyle='#c18942';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(52,360);ctx.lineTo(620,360);ctx.stroke();const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;})(),roughness:1});
+  const box=(w,h,d,material,x,y,z)=>{const mesh=meshBox(w,h,d,material,x,y,z);room.add(mesh);return mesh;};
+  box(22,.25,23,floor,0,-.08,0);
+  box(22,8,.35,wall,0,4,-11.3);box(.35,8,22,wall,-11,4,0);box(.35,8,22,wall,11,4,0);
+  box(22,.25,.35,trim,0,7.8,-11.15);
+  box(10.2,5.25,.25,screenFrame,0,4.35,-11.05);
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(9.7,4.75),screenMat);screen.position.set(0,4.4,-10.88);room.add(screen);
+  // Tall classroom windows, ceiling lights, and rows of desks make the scene read as an occupied school interior.
+  for(const side of [-1,1]){
+    for(let i=0;i<3;i++){const pane=box(.08,2.7,3.8,new THREE.MeshStandardMaterial({color:0x8db5bd,emissive:0x233d43,emissiveIntensity:.18,transparent:true,opacity:.72}),side*10.77,4.6,-6+i*6);}
+    for(const z of [-5,1,7]){
+      box(2.4,.16,1.15,desk,side*6.4,2.1,z);box(2.15,.12,1,desk,side*6.4,1.54,z);
+      for(const dx of [-.95,.95])for(const dz of [-.4,.4])box(.09,.62,.09,metal,side*6.4+dx,1.78,z+dz);
+      box(1.2,.12,.55,trim,side*6.4,1.15,z+1.15);
+      for(const dx of [-.48,.48])box(.07,.55,.07,metal,side*6.4+dx, .84,z+1.15);
+    }
+  }
+  for(const x of [-6,-2,2,6]){box(3.2,.12,1.15,new THREE.MeshStandardMaterial({color:0xf4f0dc,emissive:0xe9d49b,emissiveIntensity:.5}),x,7.82,-2);}
+  box(4.5,.9,1.1,desk,0,.48,-6.8);box(4.7,.12,1.25,trim,0,.95,-6.8);
+  room.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});scene.add(room);return room;
+}
 function startChapterFourSchoolScene(){
   const overlay=$('school-cinematic'),school=world.school;
   if(!overlay||!school||game.chapterFourScene)return;
-  const start=new THREE.Vector3(school.position.x-29,0,school.position.z+66);
-  const entrance=new THREE.Vector3(school.position.x,0,school.position.z+13);
-
   const activeIndex=game.heroIndex,partnerIndex=1-activeIndex;
   const activePosition=game.hero.position.clone(),partnerPosition=game.partner?.position.clone();
   const activeRotation=game.hero.rotation.y,partnerRotation=game.partner?.rotation.y||0;
-  scene.remove(game.hero);game.hero=makeHumanoid(true,activeIndex,false,0,true);
-  scene.add(game.hero);
+  const room=createSchoolPresentationRoom(school.position);if(school.mesh)school.mesh.visible=false;
+  scene.remove(game.hero);game.hero=makeHumanoid(true,activeIndex,false,0,true);scene.add(game.hero);
   let partner=game.partner;
   if(partner){scene.remove(partner);partner=makeHumanoid(true,partnerIndex,false,0,true);scene.add(partner);game.partner=partner;}
-  game.chapterFourScene={elapsed:0,start,entrance,activeIndex,partnerIndex,activePosition,partnerPosition,activeRotation,partnerRotation,fade:0};game.paused=true;
-  const active=game.hero;
-  active.position.copy(start).add(new THREE.Vector3(-1.6,0,0));active.rotation.y=Math.PI;
-  if(partner){partner.position.copy(start).add(new THREE.Vector3(1.6,0,0));partner.rotation.y=Math.PI;partner.visible=true;}
+  game.chapterFourScene={elapsed:0,activeIndex,partnerIndex,activePosition,partnerPosition,activeRotation,partnerRotation,room,fade:0};game.paused=true;
+  const active=game.hero;active.position.set(school.position.x-1.45,0,school.position.z+1.2);active.rotation.y=-.12;
+  if(partner){partner.position.set(school.position.x+1.45,0,school.position.z+.4);partner.rotation.y=.12;partner.visible=true;}
   game.velocity.set(0,0,0);game.swinging=false;game.climb=false;game.grounded=true;
-  $('school-cinematic-title').textContent='THE NEXT DAY.';
-  $('school-cinematic-copy').textContent='A new morning in Manhattan.';
+  $('school-cinematic-title').textContent='MIDTOWN HIGH · PRESENTATION';
+  $('school-cinematic-copy').textContent='Peter: Ready? Miles: Let’s show them what we found.';
   $('school-cinematic-time').textContent='03:00';overlay.classList.add('show');
-  showToast('CHAPTER 04 • THE NEXT DAY');
+  showToast('CHAPTER 04 • FIRST PERIOD');
 }
 function updateChapterFourSchoolScene(dt){
-  const sceneState=game.chapterFourScene;if(!sceneState)return;
-  sceneState.elapsed=Math.min(180,sceneState.elapsed+dt);
-  const elapsed=sceneState.elapsed,travel=Math.min(1,Math.max(0,(elapsed-4)/116));
-  const active=game.hero,partner=game.partner;
-  for(const [actor,index] of [[active,-1.6],[partner,1.6]]){
+  const state=game.chapterFourScene;if(!state)return;
+  state.elapsed=Math.min(180,state.elapsed+dt);
+  const elapsed=state.elapsed,active=game.hero,partner=game.partner;
+  const conversations=[
+    ['PRESENTATION • MIDTOWN HIGH','Peter: Our project looks at how the city changes its temperature from block to block.'],
+    ['THE URBAN HEAT ISLAND','Miles: Dark rooftops hold heat. Trees and shade can make a real difference.'],
+    ['A QUESTION FROM THE CLASS','Peter: Great question. We compared the readings from the park and the avenue.'],
+    ['TWO DIFFERENT PERSPECTIVES','Miles: The numbers tell one story. The people who live here tell us the rest.'],
+    ['WORKING TOGETHER','Peter: We built the map together. Miles: And checked every reading twice.'],
+    ['BACK TO THE CLASS','Miles: Thanks. We’ll share the map with the neighborhood after class.']
+  ];
+  const beat=Math.min(conversations.length-1,Math.floor(elapsed/30));
+  $('school-cinematic-title').textContent=conversations[beat][0];$('school-cinematic-copy').textContent=conversations[beat][1];
+  const speakerIsMiles=beat===1||beat===3||beat===5;
+  for(const [actor,isSpeaker,phase] of [[active,!speakerIsMiles,0],[partner,speakerIsMiles,1]]){
     if(!actor)continue;
-    actor.position.copy(sceneState.start).lerp(sceneState.entrance,travel).add(new THREE.Vector3(index,0,0));
-    actor.rotation.y=Math.PI;
-    if(actor===active)animateHero(dt,elapsed>=4&&travel<1);
-    else animateActor(actor,game.time+elapsed,travel<1?.85:.06);
+    animateActor(actor,game.time+elapsed,.08);
+    actor.rotation.y=(actor===active?-.12:.12)+Math.sin(elapsed*.42+phase)*.07;
+    actor.position.y=Math.abs(Math.sin(elapsed*1.7+phase))*.018;
+    if(actor.userData.leftArm)actor.userData.leftArm.rotation.x=isSpeaker?-.55+Math.sin(elapsed*2.1+phase)*.22:-.08;
+    if(actor.userData.rightArm)actor.userData.rightArm.rotation.x=isSpeaker?-1.0+Math.sin(elapsed*2.1+phase)*.32:-.08;
+    if(actor.userData.leftLeg)actor.userData.leftLeg.rotation.x=0;if(actor.userData.rightLeg)actor.userData.rightLeg.rotation.x=0;
   }
-  const focus=active.position.clone().lerp(partner?.position||active.position,.5);
-  const cameraTarget=new THREE.Vector3(focus.x,focus.y+6,focus.z+20);
-  camera.position.lerp(cameraTarget,1-Math.pow(.002,dt));camera.lookAt(focus.x,focus.y+1.4,focus.z-8);
-  if(elapsed<4){$('school-cinematic-title').textContent='THE NEXT DAY.';$('school-cinematic-copy').textContent='A new morning in Manhattan.';}
-  else if(elapsed<120){$('school-cinematic-title').textContent='MIDTOWN HIGH';$('school-cinematic-copy').textContent='Peter and Miles head to school together.';}
-  else{$('school-cinematic-title').textContent='BACK AT SCHOOL';$('school-cinematic-copy').textContent='For a little while, they can just be students.';}
+  const cameraTarget=new THREE.Vector3(game.hero.position.x*.5+(partner?.position.x||0)*.5,4.5,world.school.position.z+13.8);
+  camera.position.lerp(cameraTarget,1-Math.pow(.004,dt));camera.lookAt(world.school.position.x,2.6,world.school.position.z-1.2);
   const remaining=Math.ceil(180-elapsed);$('school-cinematic-time').textContent=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;
-  sceneState.fade=elapsed<1.5?Math.min(1,elapsed/1.5):elapsed>178.5?Math.max(0,(180-elapsed)/1.5):1;
-  const fade=$('chapter-fade');if(fade)fade.style.opacity=String(sceneState.fade<1?.18*(1-sceneState.fade):0);
+  state.fade=elapsed<1.5?Math.min(1,elapsed/1.5):elapsed>178.5?Math.max(0,(180-elapsed)/1.5):1;
+  const fade=$('chapter-fade');if(fade)fade.style.opacity=String(state.fade<1?.18*(1-state.fade):0);
   if(elapsed>=180){
-    const saved=sceneState;
-    scene.remove(game.hero);game.hero=makeHumanoid(true,saved.activeIndex,false,game.bundleIndex);game.hero.position.copy(saved.activePosition);game.hero.rotation.y=saved.activeRotation;scene.add(game.hero);
-    if(game.partner){scene.remove(game.partner);game.partner=makeHumanoid(true,saved.partnerIndex,false,0);game.partner.position.copy(saved.partnerPosition||saved.activePosition);game.partner.rotation.y=saved.partnerRotation;scene.add(game.partner);}
-    game.chapterFourScene=null;game.paused=false;$('school-cinematic').classList.remove('show');showToast('SCHOOL SCENE COMPLETE • CHAPTER 04 CONTINUES');
+    scene.remove(state.room);if(world.school?.mesh)world.school.mesh.visible=true;
+    scene.remove(game.hero);game.hero=makeHumanoid(true,state.activeIndex,false,game.bundleIndex);game.hero.position.copy(state.activePosition);game.hero.rotation.y=state.activeRotation;scene.add(game.hero);
+    if(game.partner){scene.remove(game.partner);game.partner=makeHumanoid(true,state.partnerIndex,false,0);game.partner.position.copy(state.partnerPosition||state.activePosition);game.partner.rotation.y=state.partnerRotation;scene.add(game.partner);}
+    game.chapterFourScene=null;game.paused=false;$('school-cinematic').classList.remove('show');showToast('PRESENTATION COMPLETE • CHAPTER 04 CONTINUES');
   }
 }
 function advanceChapter(){if(game.paused||!game.missionComplete)return;setObjective(game.objective+1);}
@@ -752,13 +790,22 @@ function updatePauseStats(){
   if($('achievement-status'))$('achievement-status').textContent=game.achievementUnlocked?'UNLOCKED':'LOCKED';
 }
 function replayChapterScene(sceneName){
-  const mission=getStoryMission(game.objective);
   if(!sceneName)return;
-  closeMap(false);
+  closeMap();
   if(!ui['pause-screen'].classList.contains('hidden'))togglePause();
   game.replayScene=sceneName;
   game.dialogueNextObjective=null;
-  const lines={aftermath:['Witness: We saw the attack from the corner. Then the two Spider-Men drew the danger away.','Miles: That is the part we came back to remember.'],witness:['Witness: I filmed the rooftops during the attack.','Miles: Did you see anything fall toward the park?','Peter: That gives us a place to start.'],signal:['Miles: The recovered fragments are repeating a pattern.','Peter: Three pulses, then a pause.','Miles: It is deliberate.'],analyst:['Miles: These logs contain an identity mask.','Peter: The beacon operator used the same cadence at every scene.'],informant:['Shopkeeper: Someone asked for compact relay parts late last night.','Peter: A red insignia and a heading toward the waterfront.'],resolve:['Miles: The evidence lines up.','Peter: We divide the search and keep civilians clear.'],street:['Resident: Nobody in the neighborhood has slept much.','Miles: We are checking every relay, block by block.'],debrief:['Miles: We have been through worse.','Peter: We stop chasing and make them explain the next move.'],reveal:['Miles: The latest scan exposed a second marker.','Peter: It is a villain’s signature.']}[sceneName]||['Miles: Replay saved.','Peter: Remember every detail before the next move.'];
+  const lines={
+    aftermath:['Witness: We saw the attack from the corner. Then the two Spider-Men climbed up and drew the danger away.','Peter: Is everyone all right?','Witness: Shaken, but safe. This block is still here because you were.','Miles: That is the part we came back to remember.'],
+    witness:['Witness: I filmed the rooftops during the attack. The figures moved like they were listening to the city.','Miles: Did you see anything fall toward the park?','Witness: A bright shard. It blinked once near the trees, then vanished into the signal.','Peter: That gives us a place to start.'],
+    signal:['Miles: The recovered fragments are repeating a pattern in the old radio band.','Peter: Listen there — three pulses, then a pause.','Miles: It is deliberate. Someone is pointing us toward the next district.','Peter: Then we follow the frequency together.'],
+    analyst:['Miles: These logs contain an identity mask hidden under the relay traffic.','Peter: It is not random: the beacon operator used the same cadence at every scene.','Miles: I can separate the mask with one more pass.','Peter: Work fast. If it is a trap, we walk in prepared.'],
+    informant:['Shopkeeper: Someone asked for compact relay parts late last night.','Miles: Did they leave a name or a direction?','Shopkeeper: No name. But they carried a red insignia and headed toward the waterfront.','Peter: That narrows the trail. Thanks for speaking up.'],
+    resolve:['Miles: The evidence lines up. The trail is moving toward the waterfront.','Peter: Then we divide the search and keep civilians clear.','Miles: And if it is another decoy?','Peter: We meet it on our terms.'],
+    street:['Resident: Since the signal arrived, nobody in the neighborhood has slept much.','Peter: Stay indoors after dark and keep to the busy streets.','Miles: We are checking every relay, block by block.','Resident: Good. The people here know help arrives in masks.'],
+    debrief:['Miles: We have been through worse, but this feels different.','Peter: It is more coordinated. Every clue is designed to pull us somewhere.','Miles: Then we stop chasing and make them explain the next move.','Peter: One city. One plan.'],
+    reveal:['Miles: The latest scan exposed a second marker inside the transmission.','Peter: It is not a city address — it is a villain’s signature.','Miles: Which means the signal was never the whole story.','Peter: And whoever built it knew we would find the clue.']
+  }[sceneName]||['Miles: Replay saved.','Peter: Remember every detail before the next move.'];
   dialogue(lines,'CHAPTER SCENE');
 }
 function renderChapterReplayList(){
@@ -932,7 +979,7 @@ function finishVillain(villainId){
   }
 }
 function bindUI(){
-  $('start-btn').addEventListener('click',()=>{game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');});
+  $('start-btn').addEventListener('click',()=>{if(game.introCinematic)return;game.started=true;ui['menu-screen'].classList.add('dismiss');setTimeout(()=>ui['menu-screen'].classList.add('hidden'),650);showToast('WELCOME TO MANHATTAN • YOUR CITY IS OPEN');});
   $('fake-price-btn').addEventListener('click',()=>showToast('AHH I GOT YOU BOY 😝'));
   document.querySelectorAll('.bundle-card').forEach(button=>button.addEventListener('click',()=>equipBundle(Number(button.dataset.bundle))));
   $('web-shoot-btn').addEventListener('click',webShoot);
@@ -1256,8 +1303,44 @@ function updateWorld(dt){
   if(game.toastTimer>0){game.toastTimer-=dt;if(game.toastTimer<=0)ui.toast.classList.remove('show');}
   updateHeroUI();minimapTick-=dt;if(minimapTick<=0){minimapTick=.25;drawMap(ui.minimap,false);if(!ui['map-screen'].classList.contains('hidden'))drawMap($('big-map'),true);}
 }
+function updateIntroCinematic(dt){
+  const hero=game.hero,sign=game.introSign;if(!hero)return;
+  const t=game.introElapsed+=dt;
+  const run=THREE.MathUtils.smoothstep(t,0,1.18);
+  hero.position.set(THREE.MathUtils.lerp(-5,-1.6,run),0,THREE.MathUtils.lerp(0,10.5,run));
+  const running=t<1.22;
+  if(running){
+    const stride=Math.sin(t*15)*.58;
+    hero.userData.leftLeg.rotation.x=stride;hero.userData.rightLeg.rotation.x=-stride;
+    hero.userData.leftArm.rotation.x=-stride*.7;hero.userData.rightArm.rotation.x=stride*.7;
+    hero.userData.torso.rotation.x=-.08;
+  }else{
+    const punchIn=THREE.MathUtils.smoothstep(t,1.18,1.36),punchOut=1-THREE.MathUtils.smoothstep(t,1.52,1.76);
+    const punch=punchIn*punchOut;
+    hero.userData.rightArm.rotation.x=-2.05*punch;hero.userData.leftArm.rotation.x=-.15;
+    hero.userData.torso.rotation.x=-.1*punch;
+    hero.userData.leftLeg.rotation.x=0;hero.userData.rightLeg.rotation.x=0;
+  }
+  const turn=THREE.MathUtils.smoothstep(t,1.62,2.35);
+  hero.rotation.y=THREE.MathUtils.lerp(0,.38,turn);
+  if(t>1.32&&sign){
+    const impactAge=t-1.32;
+    sign.rotation.z=Math.sin(impactAge*38)*.055*Math.exp(-impactAge*5);
+  }
+  if(t>2.2){
+    hero.userData.torso.rotation.x=0;
+    hero.userData.leftArm.rotation.x=-.18;hero.userData.rightArm.rotation.x=-.18;
+    hero.userData.leftArm.rotation.z=.62;hero.userData.rightArm.rotation.z=-.62;
+  }
+  const behind=new THREE.Vector3(hero.position.x,hero.position.y+5.2,hero.position.z-10.5);
+  const front=new THREE.Vector3(hero.position.x+7,hero.position.y+6.2,hero.position.z+14);
+  const cameraMix=THREE.MathUtils.smoothstep(t,1.62,2.48);
+  camera.position.copy(behind.lerp(front,cameraMix));
+  camera.lookAt(hero.position.x,hero.position.y+2.6,hero.position.z+cameraMix*1.5);
+  if(t>=2.7)game.introCinematic=false;
+}
 function animateActor(m,t,speed){if(!m.userData.anim){m.userData.anim=0;}m.userData.anim+=.016*speed*5;for(const [limb,phase]of[[m.userData.leftArm,0],[m.userData.rightArm,Math.PI],[m.userData.leftLeg,Math.PI],[m.userData.rightLeg,0]])if(limb)limb.rotation.x=Math.sin(m.userData.anim+phase)*.24;}
-function loop(){requestAnimationFrame(loop);const dt=Math.min(.04,clock.getDelta());if(game.started){if(game.chapterFourScene)updateChapterFourSchoolScene(dt);else if(!game.paused){updateHero(dt);updateWorld(dt);}}renderer.render(scene,camera);}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(.04,clock.getDelta());if(game.started){if(game.chapterFourScene)updateChapterFourSchoolScene(dt);else if(!game.paused){updateHero(dt);updateWorld(dt);}}else if(game.introCinematic)updateIntroCinematic(dt);renderer.render(scene,camera);}
 function drawMap(canvas,large){if(!canvas)return;const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#18272b';ctx.fillRect(0,0,w,h);
   const center=large?new THREE.Vector3(0,0,0):game.hero.position,range=large?CITY:92;
   const point=(x,z)=>[(x-center.x)/(range*2)*w+w/2,(z-center.z)/(range*2)*h+h/2];
