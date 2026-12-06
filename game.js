@@ -42,7 +42,7 @@ function init() {
 }
 
 const world = { buildings: [], cars: [], people: [], enemies: [], pickups: [], landmarks: [], roads: [], park: null, sandmanBackdrop: null, sandmanTanks: [] };
-const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false, villainFightStarted:null, villainFightDuration:0, villainFinale:false, sandmanRevealRemaining:0, sandmanRevealPlayed:false, sandmanFightStarted:null, sandmanFightDuration:180, sandmanFinale:false, sandmanFinaleTime:0 };
+const game = { started:false, paused:false, heroIndex:0, bundleIndex:0, health:100, focus:72, swinging:false, anchor:null, webLine:null, velocity:new THREE.Vector3(), grounded:true, climb:false, jumpTime:0, combat:false, crimeCount:0, collectibles:0, objective:0, dialogueIndex:0, dialogueLines:[], dialogueNextObjective:null, storyCinematic:null, toastTimer:0, attackCooldown:0, dodgeTime:0, specialCooldown:0, time:0, input:{}, joy:{x:0,y:0}, missionComplete:false, metMiles:false, partnerWebLine:null, greenGoblin:null, school:false, villainSequence:false, villainFightStarted:null, villainFightDuration:0, villainFinale:false, sandmanRevealRemaining:0, sandmanRevealPlayed:false, sandmanFightStarted:null, sandmanFightDuration:180, sandmanFinale:false, sandmanFinaleTime:0 };
 const heroes = [
   {name:'PETER PARKER', suit:'ADVANCED SUIT', initials:'PP', color:0xb33133, dark:0x19365b, web:0xf0f0eb, power:'FOCUS'},
   {name:'MILES MORALES', suit:'BLACK SUIT', initials:'MM', color:0xa40d1b, dark:0x090a0c, web:0x151515, power:'VENOM'}
@@ -446,12 +446,18 @@ const storyMissions=[
   {chapter:1,type:'scan',title:'A SIGNAL<br>UNDER THE PARK',copy:'Scan a buried relay and confirm the transmission is spreading.',label:'SCAN PARK RELAY',location:[35,155]},
   {chapter:1,type:'evidence',title:'THE LAST<br>COORDINATES',copy:'Recover the final set of coordinates before the signal goes dark.',label:'RECOVER DATA',location:[-185,-115]},
   {chapter:1,type:'boss',title:'SAND IN THE<br>STREETS',copy:'A giant Sandman is bearing down on Manhattan. Reach him and hold the line for three minutes.',label:'FACE SANDMAN',location:[-78,100]},
+  {chapter:1,type:'cinematic',scene:'aftermath',title:'DUST AND<br>DEBRIEF',copy:'Check in with Miles after the Sandman encounter.',label:'TALK TO MILES',location:[-50,68]},
+  {chapter:1,type:'cinematic',scene:'witness',title:'THE PEOPLE<br>WE PROTECT',copy:'Hear from a Manhattan resident who witnessed the attack.',label:'CHECK ON A WITNESS',location:[-72,85]},
+  {chapter:1,type:'cinematic',scene:'signal',title:'A QUIETER<br>FREQUENCY',copy:'Review the recovered signal fragments with Miles.',label:'REVIEW THE SIGNAL',location:[91,-46]},
   {chapter:1,type:'complete',title:'THE CITY IS<br>IN GOOD HANDS',copy:'Explore freely, stop crimes, and find the hidden relays.'},
   {chapter:2,type:'signal',title:'THE SIGNAL<br>RETURNS',copy:'Track the unexplained transmission to the Financial District.',label:'TRACE SIGNAL',location:[145,-132]},
   {chapter:2,type:'crime',title:'STATIC IN THE<br>STREETS',copy:'Stop the crew disrupting the signal near the waterfront.',label:'STOP THE CREW',location:[190,-180]},
   {chapter:2,type:'device',title:'SILENCE THE<br>BEACON',copy:'Locate the hidden beacon and identify who activated it.',label:'DISABLE BEACON',location:[190,-90]},
   {chapter:2,type:'scan',title:'A FALSE<br>TRAIL',copy:'Scan the decoy relay and separate its signal from the real transmission.',label:'SCAN DECOY',location:[65,-155]},
   {chapter:2,type:'evidence',title:'WHO LEFT<br>THE BEACON?',copy:'Recover the beacon logs and identify the next lead.',label:'RECOVER LOGS',location:[-70,185]},
+  {chapter:2,type:'cinematic',scene:'analyst',title:'READING THE<br>ENCRYPTION',copy:'Join Miles for a closer look at the beacon logs.',label:'MEET MILES',location:[-50,68]},
+  {chapter:2,type:'cinematic',scene:'informant',title:'A FRIENDLY<br>TIP',copy:'A local shopkeeper noticed someone carrying relay parts.',label:'ASK AROUND',location:[-95,-95]},
+  {chapter:2,type:'cinematic',scene:'resolve',title:'A LEAD TAKES<br>SHAPE',copy:'Compare notes with Miles and decide where to look next.',label:'COMPARE NOTES',location:[145,-132]},
   {chapter:2,type:'complete',title:'A NEW THREAD<br>TO FOLLOW',copy:'The signal is moving again. The city still needs you.'}
 ];
 const futureStoryBeats=[
@@ -460,6 +466,9 @@ const futureStoryBeats=[
   {type:'evidence',title:'FOLLOW THE<br>TRAIL',copy:'Recover the evidence and find out where the signal leads.',label:'RECOVER EVIDENCE',location:[130,180]},
   {type:'scan',title:'A SECOND<br>FREQUENCY',copy:'Scan a nearby relay to pinpoint the transmission’s source.',label:'SCAN RELAY',location:[35,-155]},
   {type:'evidence',title:'SECURE THE<br>DATA',copy:'Recover the final data packet and pass it to Miles for analysis.',label:'SECURE DATA',location:[175,70]},
+  {type:'cinematic',scene:'street',title:'STREET-LEVEL<br>STORIES',copy:'Pause for a moment and hear how the signal is affecting the neighborhood.',label:'CHECK ON LOCALS',location:[-72,85]},
+  {type:'cinematic',scene:'debrief',title:'TWO HEROES,<br>ONE CITY',copy:'Talk through the next move with your partner.',label:'REGROUP',location:[-50,68]},
+  {type:'cinematic',scene:'reveal',title:'A NEW PIECE<br>OF THE PUZZLE',copy:'The latest scan reveals a clue hidden in the transmission.',label:'REVIEW THE CLUE',location:[91,-46]},
   {type:'complete',title:'THE STORY<br>CONTINUES',copy:'Explore freely, stop crimes, and follow the next lead.'}
 ];
 function getStoryMission(index){
@@ -592,7 +601,7 @@ function speakDialogue(text,speaker){
   speechSynthesis.cancel();speechSynthesis.speak(voice);
 }
 function dialogue(lines,speaker='PETER'){game.dialogueLines=Array.isArray(lines)?lines:[lines];game.dialogueIndex=0;ui.speaker.textContent=speaker;ui['dialogue-text'].textContent=game.dialogueLines[0];speakDialogue(game.dialogueLines[0],speaker);ui.dialogue.classList.add('visible');game.paused=true;}
-function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if('speechSynthesis'in window)speechSynthesis.cancel();if(game.objective===0){game.metMiles=true;switchHero(false);showToast('MILES JOINED YOU • YOU ARE NOW PLAYING AS MILES');}const next=game.dialogueNextObjective;game.dialogueNextObjective=null;if(Number.isInteger(next))setObjective(next);return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];speakDialogue(game.dialogueLines[game.dialogueIndex],ui.speaker.textContent);}
+function advanceDialogue(){game.dialogueIndex++;if(game.dialogueIndex>=game.dialogueLines.length){ui.dialogue.classList.remove('visible');game.paused=false;if('speechSynthesis'in window)speechSynthesis.cancel();const next=game.dialogueNextObjective;if(game.objective===0&&getStoryMission(game.objective).type==='meet'&&next===1){game.metMiles=true;switchHero(false);showToast('MILES JOINED YOU • YOU ARE NOW PLAYING AS MILES');}game.dialogueNextObjective=null;if(Number.isInteger(next))setObjective(next);return;}ui['dialogue-text'].textContent=game.dialogueLines[game.dialogueIndex];speakDialogue(game.dialogueLines[game.dialogueIndex],ui.speaker.textContent);}
 function nearestAnchor(from=game.hero.position,requireAbove=true){let best=null,bestD=88;for(const b of world.buildings){const x=THREE.MathUtils.clamp(from.x,b.x-b.w*.48,b.x+b.w*.48),z=THREE.MathUtils.clamp(from.z,b.z-b.d*.48,b.z+b.d*.48),pt=new THREE.Vector3(x,b.h+1,z),d=pt.distanceTo(from);if(d<bestD&&(!requireAbove||pt.y>from.y+2)){best=pt;bestD=d;}}return best;}
 function beginSwing(){if(game.paused||game.chapterFourScene||game.swinging)return;const anchor=nearestAnchor();if(!anchor){showToast('NO BUILDING IN WEB RANGE');return;}game.swinging=true;game.anchor=anchor;game.ropeLength=THREE.MathUtils.clamp(anchor.distanceTo(game.hero.position),15,31);game.grounded=false;game.velocity.y=Math.max(game.velocity.y,2);}
 function endSwing(){game.swinging=false;game.anchor=null;ui['power-note'].textContent='READY';}
@@ -688,27 +697,41 @@ function interact(){
     dialogue(['Miles: Midtown High. Hard to believe we used to worry about pop quizzes.','Peter: Some things are scarier than supervillains. How are your friends doing?','Miles: Good. They are holding down the fort — this is our patrol, not a school-day detour.'],'MIDTOWN HIGH');
     return;
   }
-  if(mission.type==='crime'){showToast(world.enemies.length?'STOP THE HOSTILES FIRST':'AREA CLEAR');return;}
-  if(mission.type==='boss'){
-    if(p.distanceTo(game.marker.position)>10){showToast('GET CLOSER TO SANDMAN');return;}
-    if(game.sandmanFightStarted===null)startSandmanFight();
-    return;
+  const nearbyPedestrian=(world.people||[]).find(person=>person.kind==='pedestrian'&&person.mesh.visible&&p.distanceTo(person.mesh.position)<4.2);
+  const atMission=!!mission.location&&p.distanceTo(game.marker.position)<10;
+  if(mission.type==='crime'&&atMission){showToast(world.enemies.length?'STOP THE HOSTILES FIRST':'AREA CLEAR');return;}
+  if(mission.type==='boss'&&atMission){if(game.sandmanFightStarted===null)startSandmanFight();return;}
+  if((mission.type==='villain'||mission.type==='villainFinale')&&atMission){startVillainFight(mission);return;}
+  if(!atMission){
+    if(nearbyPedestrian){
+      dialogue(['Resident: Spider-Man! People are talking about how quickly you protect this block.','Resident: The streets feel safer when you are swinging overhead.','Resident: Stay sharp out there — and save a web for the next emergency.'],'MANHATTAN CIVILIAN');
+      return;
+    }
+    showToast('NOTHING TO INTERACT WITH HERE');return;
   }
-  if(mission.type==='villain'||mission.type==='villainFinale'){
-    if(p.distanceTo(game.marker.position)>10){showToast('GET CLOSER TO THE VILLAIN');return;}
-    startVillainFight(mission);return;
-  }
-  if(mission.type==='complete'||!mission.location||p.distanceTo(game.marker.position)>10){showToast('NOTHING TO INTERACT WITH HERE');return;}
   const lines={
     meet:['Miles: You made it. The signal bounced off every tower between here and the park.','Peter: Then we start with the source. Keep your comms open.','Miles: Always. And hey — try not to swing through the food carts this time.'],
     relay:['Peter: Relay is secure. This signal is not from any city network.','Miles: Copy that. I will trace it from my end. Whatever it is, we will handle it together.'],
     scan:['Peter: Transmitter scanned. The signal is piggybacking on a much older network.','Miles: I am seeing another fragment up north. Let us grab it before the trail goes cold.'],
     evidence:['Miles: Fragment recovered. It matches the rooftop transmitter, but the encryption is changing.','Peter: Someone is adapting in real time. We need to stay ahead of it.'],
     signal:['Miles: I have the signal. It is coming from a relay near the Financial District.','Peter: That is too far for a local transmitter. Someone wants us to follow it.'],
-    device:['Peter: Beacon disabled. It was built to imitate the original signal.','Miles: So this was a decoy. I found another trace — the search is not over.']
+    device:['Peter: Beacon disabled. It was built to imitate the original signal.','Miles: So this was a decoy. I found another trace — the search is not over.'],
+    aftermath:['Witness: The sky went quiet after the attack. Everyone here remembers who shielded the block.','Miles: You do not always need a speech to show people the city is still standing.','Peter: That is exactly why we keep moving.','Witness: Then you have more than neighbors watching your backs.']
+  };
+  const cinematicLines={
+    aftermath:['Witness: We saw the attack from the corner. Then the two Spider-Men climbed up and drew the danger away.','Peter: Is everyone all right?','Witness: Shaken, but safe. This block is still here because you were.','Miles: That is the part we came back to remember.'],
+    witness:['Witness: I filmed the rooftops during the attack. The figures moved like they were listening to the city.','Miles: Did you see anything fall toward the park?','Witness: A bright shard. It blinked once near the trees, then vanished into the signal.','Peter: That gives us a place to start.'],
+    signal:['Miles: The recovered fragments are repeating a pattern in the old radio band.','Peter: Listen there — three pulses, then a pause.','Miles: It is deliberate. Someone is pointing us toward the next district.','Peter: Then we follow the frequency together.'],
+    analyst:['Miles: These logs contain an identity mask hidden under the relay traffic.','Peter: It is not random: the beacon operator used the same cadence at every scene.','Miles: I can separate the mask with one more pass.','Peter: Work fast. If it is a trap, we walk in prepared.'],
+    informant:['Shopkeeper: Someone asked for compact relay parts late last night.','Miles: Did they leave a name or a direction?','Shopkeeper: No name. But they carried a red insignia and headed toward the waterfront.','Peter: That narrows the trail. Thanks for speaking up.'],
+    resolve:['Miles: The evidence lines up. The trail is moving toward the waterfront.','Peter: Then we divide the search and keep civilians clear.','Miles: And if it is another decoy?','Peter: We meet it on our terms.'],
+    street:['Resident: Since the signal arrived, nobody in the neighborhood has slept much.','Peter: Stay indoors after dark and keep to the busy streets.','Miles: We are checking every relay, block by block.','Resident: Good. The people here know help arrives in masks.'],
+    debrief:['Miles: We have been through worse, but this feels different.','Peter: It is more coordinated. Every clue is designed to pull us somewhere.','Miles: Then we stop chasing and make them explain the next move.','Peter: One city. One plan.'],
+    reveal:['Miles: The latest scan exposed a second marker inside the transmission.','Peter: It is not a city address — it is a villain’s signature.','Miles: Which means the signal was never the whole story.','Peter: And whoever built it knew we would find the clue.']
   };
   game.dialogueNextObjective=game.objective+1;
-  if(mission.type==='meet')dialogue(lines.meet);
+  if(mission.type==='cinematic')dialogue(cinematicLines[mission.scene]||['Miles: This moment matters. We will carry what we learned into the next objective.','Peter: Stay focused. The city is counting on us.'],'MILES & PETER');
+  else if(mission.type==='meet')dialogue(lines.meet);
   else dialogue(lines[mission.type]||['Signal data secured. We have a new lead to follow.'],'MILES & PETER');
 }
 function updateHeroUI(){const h=heroes[game.heroIndex];ui['health-fill'].style.width=game.health+'%';ui['health-text'].textContent=Math.round(game.health);ui['power-fill'].style.width=game.focus+'%';ui['power-note'].textContent=game.specialCooldown>0?'CHARGING':'READY';}
@@ -1185,9 +1208,12 @@ function updateWorld(dt){
   ui['objective-marker'].classList.toggle('criminal-marker',world.enemies.length>0);
   const nearbyStand=(world.foodStands||[]).find(stand=>game.hero.position.distanceTo(stand.position)<5.2);
   const atSchool=!!world.school&&game.hero.position.distanceTo(world.school.position)<15;
-  const canInteract=!!nearbyStand||atSchool||mission.location&&!['crime','complete'].includes(mission.type)&&game.hero.position.distanceTo(game.marker.position)<10;
+  const nearbyPedestrian=(world.people||[]).find(person=>person.kind==='pedestrian'&&person.mesh.visible&&game.hero.position.distanceTo(person.mesh.position)<4.2);
+  const atMission=!!mission.location&&game.hero.position.distanceTo(game.marker.position)<10;
+  const missionInteraction=atMission&&!['crime','complete'].includes(mission.type);
+  const canInteract=!!nearbyStand||atSchool||missionInteraction||(!atMission&&!!nearbyPedestrian);
   ui['interaction-prompt'].classList.toggle('show',canInteract);
-  ui['interaction-prompt'].lastElementChild.textContent=nearbyStand?`ORDER AT ${nearbyStand.name}`:atSchool?'VISIT MIDTOWN HIGH':(mission.label||'INTERACT');
+  ui['interaction-prompt'].lastElementChild.textContent=nearbyStand?`ORDER AT ${nearbyStand.name}`:atSchool?'VISIT MIDTOWN HIGH':missionInteraction?(mission.label||'INTERACT'):nearbyPedestrian&&!atMission?'TALK TO CIVILIAN':(mission.label||'INTERACT');
   const block=Math.round(game.hero.position.x/GRID),district=game.hero.position.x>45&&game.hero.position.x<135?'CENTRAL PARK':Math.abs(game.hero.position.x+55)<48&&Math.abs(game.hero.position.z-70)<38?'TIMES SQUARE':Math.abs(game.hero.position.x)>155?'WATERFRONT':Math.abs(game.hero.position.z)>150?'UPPER MANHATTAN':Math.abs(block)<2?'MIDTOWN':'CHELSEA';ui.district.textContent=district;
   if(game.greenGoblin&&Number.isFinite(game.goblinFightStarted)){
     const elapsed=Math.max(0,game.time-game.goblinFightStarted);
