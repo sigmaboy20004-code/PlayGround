@@ -298,10 +298,25 @@ function createSandmanBackground(){
 function createSandmanTanks(center){
   for(const tank of world.sandmanTanks)scene.remove(tank.group);
   world.sandmanTanks=[];
-  const positions=[[-12,0,0],[12,0,0],[0,0,-13]];
-  positions.forEach(([dx,dy,dz],index)=>{
+  const distanceToCenter=building=>Math.hypot(building.x-center.x,building.z-center.z);
+  const nearby=world.buildings.filter(building=>building.h>=12&&distanceToCenter(building)<58).sort((a,b)=>distanceToCenter(a)-distanceToCenter(b));
+  const rooftops=[];
+  for(const building of nearby){
+    if(rooftops.every(chosen=>Math.hypot(chosen.x-building.x,chosen.z-building.z)>8))rooftops.push(building);
+    if(rooftops.length===3)break;
+  }
+  // In sparse areas, extend the rooftop search before using a ground-level fallback.
+  for(const building of world.buildings.filter(building=>building.h>=8).sort((a,b)=>distanceToCenter(a)-distanceToCenter(b))){
+    if(rooftops.length===3)break;
+    if(!rooftops.includes(building))rooftops.push(building);
+  }
+  const offsets=[[-.34,.34],[.34,.34],[-.34,-.34]];
+  const positions=rooftops.slice(0,3).map((building,index)=>({x:building.x+building.w*offsets[index][0],y:building.h+1,z:building.z+building.d*offsets[index][1]}));
+  const fallback=[[-12,0,0],[12,0,0],[0,0,-13]];
+  for(let index=0;index<3;index++){
+    const point=positions[index]||(positions[index]={x:center.x+fallback[index][0],y:0,z:center.z+fallback[index][2]});
     const group=new THREE.Group(),metal=mat(0x59625f,.72,.18),dark=mat(0x303b3b,.75,.22);
-    group.position.set(center.x+dx,dy,center.z+dz);
+    group.position.set(point.x,point.y,point.z);
     for(const x of [-.72,.72])for(const z of [-.72,.72]){
       const leg=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,1.9,8),dark);
       leg.position.set(x,1,z);group.add(leg);
@@ -317,8 +332,8 @@ function createSandmanTanks(center){
     const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshStandardMaterial({color:0xb8f7ff,emissive:0x20b8d2,emissiveIntensity:1.5}));
     marker.position.set(0,4.05,0);group.add(marker);
     group.traverse(object=>{if(object.isMesh)object.castShadow=true;});
-    scene.add(group);world.sandmanTanks.push({group,index:index+1,hit:false});
-  });
+    scene.add(group);world.sandmanTanks.push({group,index:index+1,hit:false,rooftop:true,y:point.y});
+  }
 }
 function startSandmanFight(){
   if(game.sandmanFightStarted!==null||!world.sandmanBackdrop)return;
@@ -575,6 +590,13 @@ function nearestSandmanTank(maxDistance){
   for(const tank of world.sandmanTanks){if(tank.hit)continue;const d=tank.group.position.distanceTo(game.hero.position);if(d<distance){nearest=tank;distance=d;}}
   return nearest;
 }
+function showTankWeb(tank){
+  const hand=game.hero.localToWorld(new THREE.Vector3(.82,3.2,.15));
+  const target=tank.group.position.clone().add(new THREE.Vector3(0,3.2,0));
+  game.webLine.visible=true;game.webLine.geometry.setFromPoints([hand,target]);game.webLine.userData.timer=.36;
+  game.hero.userData.attackTime=.36;game.hero.userData.rightArm.rotation.z=2.2;game.hero.userData.leftArm.rotation.z=-2.2;
+  hitSandmanTank(tank);
+}
 function hitSandmanTank(tank){
   if(!tank||tank.hit)return false;
   tank.hit=true;tank.group.visible=false;
@@ -597,7 +619,7 @@ function webShoot(){
   if(game.attackCooldown>0||game.paused)return;
   if(game.focus<12){showToast('NOT ENOUGH FOCUS TO WEB SHOOT');return;}
   const tank=nearestSandmanTank(24);
-  if(tank){game.focus=Math.max(0,game.focus-12);game.attackCooldown=.55;game.hero.userData.attackTime=.32;hitSandmanTank(tank);return;}
+  if(tank){game.focus=Math.max(0,game.focus-12);game.attackCooldown=.55;showTankWeb(tank);return;}
   let target=null,dist=18;
   for(const e of world.enemies){const d=e.mesh.position.distanceTo(game.hero.position);if(d<dist){dist=d;target=e;}}
   if(!target){showToast('NO OPPONENT IN WEB RANGE');return;}
@@ -941,8 +963,14 @@ function updateHero(dt){
   if(game.attackCooldown>0)game.attackCooldown-=dt;if(game.specialCooldown>0)game.specialCooldown-=dt;if(game.dodgeTime>0)game.dodgeTime-=dt;
   const target=new THREE.Vector3(hero.position.x-Math.sin(cameraYaw)*7.8,hero.position.y+4.0+cameraPitch*10,hero.position.z+Math.cos(cameraYaw)*7.8);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(hero.position.x,hero.position.y+1.5,hero.position.z);
 }
-function animateHero(dt,moving){const h=game.hero;h.userData.anim=(h.userData.anim||0)+dt* (moving?9:2.1);const t=h.userData.anim,amp=moving?.55:.035;for(const [limb,phase] of [[h.userData.leftArm,Math.PI],[h.userData.rightArm,0],[h.userData.leftLeg,0],[h.userData.rightLeg,Math.PI]])if(limb)limb.rotation.x=Math.sin(t+phase)*amp;
-  if(game.swinging){h.userData.leftArm.rotation.x=-2.2;h.userData.rightArm.rotation.x=-2.2;}if(h.userData.attackTime>0){h.userData.attackTime-=dt;h.userData.rightArm.rotation.x=-2.4;}if(h.userData.venomTime>0){h.userData.venomTime-=dt;h.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(0x291008);});}
+function animateHero(dt,moving){const h=game.hero;h.userData.anim=(h.userData.anim||0)+dt*(moving?9:2.1);const t=h.userData.anim,amp=moving?.55:.035;
+  h.rotation.z*=.88;
+  for(const [limb,phase] of [[h.userData.leftArm,Math.PI],[h.userData.rightArm,0],[h.userData.leftLeg,0],[h.userData.rightLeg,Math.PI]])if(limb)limb.rotation.x=Math.sin(t+phase)*amp;
+  if(game.swinging){h.userData.leftArm.rotation.x=-2.2;h.userData.rightArm.rotation.x=-2.2;}
+  if(h.userData.attackTime>0){h.userData.attackTime-=dt;h.userData.rightArm.rotation.x=-2.35;h.userData.leftArm.rotation.x=-1.8;}
+  if(game.dodgeTime>0){const progress=Math.min(1,(.42-game.dodgeTime)/.42);h.rotation.z=Math.sin(progress*Math.PI)*-1.25;h.userData.leftArm.rotation.x=-2.15;h.userData.rightArm.rotation.x=-2.15;h.userData.leftLeg.rotation.x=.75;h.userData.rightLeg.rotation.x=-.75;}
+  else if(!game.grounded&&!game.swinging&&game.jumpTime<.9){game.jumpTime+=dt;const flip=Math.sin(Math.min(game.jumpTime/.9,1)*Math.PI*2);h.rotation.z+=flip*.035;h.userData.leftArm.rotation.x=-2.05;h.userData.rightArm.rotation.x=-2.05;h.userData.leftLeg.rotation.x=.35;h.userData.rightLeg.rotation.x=-.35;}
+  if(h.userData.venomTime>0){h.userData.venomTime-=dt;h.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(0x291008);});}
 }
 function updatePartnerMovement(partner,follow,dt){
   const gap=follow.distanceTo(partner.position);
@@ -1003,11 +1031,25 @@ function updateWorld(dt){
   for(const p of world.people){if(p.kind==='companion'){continue;}p.phase+=dt*p.speed*.22;
     const spread=p.kind==='pedestrian'?2.8:1.8;
     const previousX=p.mesh.position.x,previousZ=p.mesh.position.z;
-  p.mesh.position.x=p.home.x+Math.sin(p.phase)*spread;
-  p.mesh.position.z=p.home.z+Math.cos(p.phase)*spread;
-  const facingX=p.mesh.position.x-previousX,facingZ=p.mesh.position.z-previousZ;
-  if(Math.hypot(facingX,facingZ)>.0001)p.mesh.rotation.y=Math.atan2(facingX,facingZ);
-    animateActor(p.mesh,game.time,p.speed);
+    let wanderX=p.home.x+Math.sin(p.phase)*spread;
+    let wanderZ=p.home.z+Math.cos(p.phase)*spread;
+    if(world.sandmanBackdrop?.visible&&p.kind==='pedestrian'){
+      const sandman=world.sandmanBackdrop.position;
+      const dx=p.mesh.position.x-sandman.x,dz=p.mesh.position.z-sandman.z;
+      const danger=Math.hypot(dx,dz);
+      if(danger<34&&danger>.1){
+        const flee=34/danger;
+        wanderX=p.mesh.position.x+(dx/danger)*dt*13*flee;
+        wanderZ=p.mesh.position.z+(dz/danger)*dt*13*flee;
+        p.mesh.rotation.y=Math.atan2(dx,dz);
+        p.fleeing=true;
+      }else p.fleeing=false;
+    }else p.fleeing=false;
+    p.mesh.position.x=THREE.MathUtils.clamp(wanderX,-CITY+4,CITY-4);
+    p.mesh.position.z=THREE.MathUtils.clamp(wanderZ,-CITY+4,CITY-4);
+    const facingX=p.mesh.position.x-previousX,facingZ=p.mesh.position.z-previousZ;
+    if(Math.hypot(facingX,facingZ)>.0001)p.mesh.rotation.y=Math.atan2(facingX,facingZ);
+    animateActor(p.mesh,game.time,p.fleeing?3:p.speed);
   }
   for(const c of world.cars){const d=c.userData.dir*c.userData.speed*dt;if(c.userData.vertical)c.position.z+=d;else c.position.x+=d;if(Math.abs(c.userData.vertical?c.position.z:c.position.x)>CITY-8)c.userData.dir*=-1;}
   for(const e of [...world.enemies]){if(!e||!e.mesh||!e.mesh.parent)continue;e.stun=Math.max(0,e.stun-dt);
