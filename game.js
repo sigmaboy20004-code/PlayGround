@@ -137,6 +137,7 @@ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMa
 const missionGroup=new THREE.Group();scene?.add(missionGroup);
 function clearGroup(g){while(g.children.length){const o=g.children.pop();o.parent=null;if(o.geometry)o.geometry.dispose();}}
 function makeMarker(x,z,color){const group=new THREE.Group();group.position.set(x,0,z);missionGroup.add(group);const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.045,8,32),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;ring.position.y=.12;group.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.025,.35,2.4,14,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.18,side:THREE.DoubleSide}));beam.position.y=1.3;group.add(beam);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.25,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2,metalness:.3,roughness:.2}));orb.position.y=1.15;group.add(orb);const light=new THREE.PointLight(color,2.4,5);light.position.y=1;group.add(light);return group;}
+function isIndoorScene(location){return /East Wing|Library|Conservatory|Underground|Batcave|Workshop|Armory|Suit Gallery|Cavern|Theatre|Theater|Cinema|Iceberg Lounge|Municipal Archives|Courthouse|Museum District|Abandoned Foundry|Study/.test(location);}
 function prepareChapter(n,showCard=true){
  current=Math.max(0,Math.min(39,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
  if(missionGroup.parent)missionGroup.parent.remove(missionGroup);clearGroup(missionGroup);scene.add(missionGroup);
@@ -144,7 +145,10 @@ function prepareChapter(n,showCard=true){
  cameraOrbit=0;cameraHeight=childEra?3.5:4.4;player.position.set(0,0,9);player.rotation.y=0;camera.position.set(0,cameraHeight,16);camera.lookAt(0,childEra ? 0.9 : 1.25,9);
  clue=makeMarker(8,-7,0x68e4d8);trophy=collected.has(current)?null:makeMarker(-8,-6,0xf5c777);exitMarker=makeMarker(0,-18,0xa6c9d8);exitMarker.visible=false;
  // A small scene-specific landmark anchors each mission and gives the district its own silhouette.
- const dataMat=mat(0x263742,.65,.25);const title=chapters[current][2].split(' · ')[0];
+  const sceneLocation=chapters[current][2];const outdoor=!isIndoorScene(sceneLocation);
+  scene.background=new THREE.Color(outdoor?0x09131f:0x070d14);scene.fog=new THREE.FogExp2(outdoor?0x09131f:0x070d14,outdoor?.012:.008);
+  const dataMat=mat(0x263742,.65,.25);const title=chapters[current][2].split(' · ')[0];
+  if(outdoor){for(const x of [-10,10]){const trunk=box(missionGroup,x,1.35,-25,.25,2.7,.25,mat(0x3b3028,.95));trunk.castShadow=true;const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),mat(0x1d3229,.9));crown.position.set(x,3,-25);crown.castShadow=true;missionGroup.add(crown);}box(missionGroup,-12,.7,-16,1.8,.18,.55,mat(0x40515a,.7));box(missionGroup,12,.7,-16,1.8,.18,.55,mat(0x40515a,.7));}
  if(/Theatre|Theater|Monarch|Cinema|Amusement/.test(title)){for(let i=-2;i<=2;i++){const col=box(missionGroup,i*2.7,2.6,-22,.55,5.2,.55,dataMat);col.castShadow=true;}box(missionGroup,0,5.3,-22,13,.4,1,dataMat);}
  else if(/Manor|Wayne/.test(title)){box(missionGroup,0,3,-23,10,6,9,dataMat);for(let x of [-3,3]){const win=box(missionGroup,x,3,-18.42,1.3,1.9,.05,mat(0x8bcbd0,.3,.2,.3));}const roof=box(missionGroup,0,6.6,-23,12,.5,10,mat(0x18232c));}
  else if(/Cemetery|Grave/.test(title)){for(let x=-5;x<=5;x+=2.5){box(missionGroup,x,.5,-22,.8,1,.4,mat(0x737c7c,.9));box(missionGroup,x,.98,-22,.4,.12,.42,mat(0x737c7c,.9));}}
