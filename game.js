@@ -120,7 +120,7 @@ function makeMarker(x,z,color){const group=new THREE.Group();group.position.set(
 function prepareChapter(n,showCard=true){
  current=Math.max(0,Math.min(39,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
  if(missionGroup.parent)missionGroup.parent.remove(missionGroup);clearGroup(missionGroup);scene.add(missionGroup);
- cameraOrbit=0;cameraHeight=4.4;player.position.set(0,0,9);player.rotation.y=0;camera.position.set(0,4.4,2);camera.lookAt(0,1.25,9);
+ cameraOrbit=0;cameraHeight=4.4;player.position.set(0,0,9);player.rotation.y=0;camera.position.set(0,4.4,16);camera.lookAt(0,1.25,9);
  clue=makeMarker(8,-7,0x68e4d8);trophy=collected.has(current)?null:makeMarker(-8,-6,0xf5c777);exitMarker=makeMarker(0,-18,0xa6c9d8);exitMarker.visible=false;
  // A small scene-specific landmark anchors each mission and gives the district its own silhouette.
  const dataMat=mat(0x263742,.65,.25);const title=chapters[current][2].split(' · ')[0];
@@ -177,11 +177,17 @@ function bind(){
 function openMenu(){const list=$('#chapter-list');list.innerHTML='';chapters.forEach((c,i)=>{const b=document.createElement('button');b.className='chapter-item'+(current===i?' active':'');b.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${c[0]}<small>${c[2].toUpperCase()}</small></span>`;b.addEventListener('click',()=>{$('#chapter-menu').classList.add('hidden');$('#intro').classList.add('hidden');$('#chapter-complete').classList.add('hidden');prepareChapter(i,true);gameActive=false;});list.appendChild(b);});$('#chapter-menu').classList.remove('hidden');}
 function getNearest(){const p=player.position;let nearest=null,dist=2.25;for(const [id,obj] of [['clue',clue],['trophy',trophy],['exit',exitMarker]]){if(!obj||!obj.visible)continue;const d=p.distanceTo(obj.position);if(d<dist){dist=d;nearest=id;}}return nearest;}
 function animate(){requestAnimationFrame(animate);if(!scene||!renderer)return;const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
- if(gameActive&&!dialogueBusy){let x=0,z=0;if(keys.w||keys.arrowup)z-=1;if(keys.s||keys.arrowdown)z+=1;if(keys.a||keys.arrowleft)x-=1;if(keys.d||keys.arrowright)x+=1;const len=Math.hypot(x,z)||1;x/=len;z/=len;const speed=(keys.shift?8:4.7);if(x||z){const dx=x,zv=z;player.position.x+=dx*speed*dt;player.position.z+=zv*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);player.rotation.y=Math.atan2(dx,zv);playerModel.position.y=Math.sin(t*12)*.035;}}
- const yaw=player.rotation.y,cameraYaw=yaw+cameraOrbit;
+ if(gameActive&&!dialogueBusy){let strafe=0,forward=0;if(keys.w||keys.arrowup)forward+=1;if(keys.s||keys.arrowdown)forward-=1;if(keys.a||keys.arrowleft)strafe-=1;if(keys.d||keys.arrowright)strafe+=1;const len=Math.hypot(strafe,forward)||1;strafe/=len;forward/=len;
+  // WASD is relative to the camera, not the fixed world axes.
+  const cameraForward=new THREE.Vector3(-Math.sin(cameraOrbit),0,-Math.cos(cameraOrbit));
+  const cameraRight=new THREE.Vector3(Math.cos(cameraOrbit),0,-Math.sin(cameraOrbit));
+  const dx=cameraRight.x*strafe+cameraForward.x*forward;
+  const dz=cameraRight.z*strafe+cameraForward.z*forward;
+  const speed=(keys.shift?8:4.7);if(dx||dz){player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);player.rotation.y=Math.atan2(dx,dz);playerModel.position.y=Math.sin(t*12)*.035;}}
+ const cameraYaw=cameraOrbit;
  // Thumb or mouse dragging smoothly orbits around Batman and adjusts camera height.
 
- const desired=new THREE.Vector3(player.position.x-Math.sin(cameraYaw)*7,player.position.y+cameraHeight,player.position.z-Math.cos(cameraYaw)*7);
+ const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*7,player.position.y+cameraHeight,player.position.z+Math.cos(cameraYaw)*7);
  camera.position.lerp(desired,1-Math.pow(.001,dt));
  camera.lookAt(player.position.x,player.position.y+1.25,player.position.z);
  for(const obj of [clue,trophy,exitMarker])if(obj&&obj.visible){obj.rotation.y+=dt*.7;obj.position.y=Math.sin(t*2.2)*.1;const beam=obj.children[1];if(beam)beam.material.opacity=.12+Math.sin(t*3)*.07;}
