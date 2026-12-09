@@ -46,7 +46,7 @@ const arcs=['THE TRAGEDY','THE YOUNG BRUCE WAYNE','THE JOURNEY BEGINS','THE BATC
 const arcIndex=i=>i<5?0:i<10?1:i<15?2:i<20?3:i<25?4:i<30?5:i<35?6:7;
 const $=s=>document.querySelector(s), canvas=$('#world');
 let scene,camera,renderer,clock,player,playerModel,clue,trophy,exitMarker,landmarks=[],rain=[],scanMode=false,interactTarget=null,dialogueQueue=[],dialogueBusy=false,gameActive=false;
-let cameraOrbit=0,draggingCamera=false,lastPointerX=0;
+let cameraOrbit=0,draggingCamera=false,lastPointerX=0,forwardCamera=false;
 let current=0, completed=new Set(), collected=new Set(), objectivesDone={clue:false,trophy:false};
 try{const saved=JSON.parse(localStorage.getItem('batmanBeginning40')||'{}');current=Math.min(39,saved.current||0);completed=new Set(saved.completed||[]);collected=new Set(saved.collected||[])}catch(e){}
 const keys={};
@@ -168,17 +168,28 @@ function bind(){
  window.addEventListener('keyup',e=>setKey(e.key.toLowerCase(),false));
  $('#start-button').addEventListener('click',()=>{$('#intro').classList.add('hidden');prepareChapter(current,true);});
  $('#dialogue-next').addEventListener('click',nextDialogue);$('#dialogue').addEventListener('click',e=>{if(e.target.id!=='dialogue-next')nextDialogue();});$('#chapter-card').addEventListener('click',beginPlay);
- $('#next-button').addEventListener('click',nextChapter);$('#menu-button').addEventListener('click',openMenu);$('#close-menu').addEventListener('click',()=>$('#chapter-menu').classList.add('hidden'));
+ $('#next-button').addEventListener('click',nextChapter);$('#menu-button').addEventListener('click',openMenu);$('#close-menu').addEventListener('click',()=>$('#chapter-menu').classList.add('hidden'));$('#camera-button').addEventListener('click',toggleCameraView);
  document.querySelectorAll('.mobile-controls [data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true)});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,e=>{e.preventDefault();setKey(k,false)});});
  document.querySelectorAll('.mobile-controls [data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const a=b.dataset.action;if(a==='scan')scan();if(a==='interact')doInteract();if(a==='strike')strike();}));
+}
+function toggleCameraView(){
+ forwardCamera=!forwardCamera;
+ cameraOrbit=0;
+ draggingCamera=false;
+ const button=$('#camera-button');
+ button.classList.toggle('active',forwardCamera);
+ button.setAttribute('aria-pressed',String(forwardCamera));
+ button.setAttribute('aria-label',forwardCamera?'Switch to trailing camera':'Switch to forward camera');
+ button.title=forwardCamera?'Trailing camera':'Camera where Batman is going';
+ showToast(forwardCamera?'FORWARD CAMERA':'TRAILING CAMERA');
 }
 function openMenu(){const list=$('#chapter-list');list.innerHTML='';chapters.forEach((c,i)=>{const b=document.createElement('button');b.className='chapter-item'+(current===i?' active':'');b.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${c[0]}<small>${c[2].toUpperCase()}</small></span>`;b.addEventListener('click',()=>{$('#chapter-menu').classList.add('hidden');$('#intro').classList.add('hidden');$('#chapter-complete').classList.add('hidden');prepareChapter(i,true);gameActive=false;});list.appendChild(b);});$('#chapter-menu').classList.remove('hidden');}
 function getNearest(){const p=player.position;let nearest=null,dist=2.25;for(const [id,obj] of [['clue',clue],['trophy',trophy],['exit',exitMarker]]){if(!obj||!obj.visible)continue;const d=p.distanceTo(obj.position);if(d<dist){dist=d;nearest=id;}}return nearest;}
 function animate(){requestAnimationFrame(animate);if(!scene||!renderer)return;const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
  if(gameActive&&!dialogueBusy){let x=0,z=0;if(keys.w||keys.arrowup)z-=1;if(keys.s||keys.arrowdown)z+=1;if(keys.a||keys.arrowleft)x-=1;if(keys.d||keys.arrowright)x+=1;const len=Math.hypot(x,z)||1;x/=len;z/=len;const speed=(keys.shift?8:4.7);if(x||z){const dx=x,zv=z;player.position.x+=dx*speed*dt;player.position.z+=zv*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);player.rotation.y=Math.atan2(dx,zv);playerModel.position.y=Math.sin(t*12)*.035;}}
- const yaw=player.rotation.y,cameraYaw=yaw+cameraOrbit;
- // Keep the character in the lower half of frame and orbit the camera behind his facing direction.
- // Default to a raised trailing view; pointer-drag can orbit around the character to inspect the cowl.
+ const yaw=player.rotation.y,cameraYaw=yaw+cameraOrbit+(forwardCamera?Math.PI:0);
+ // Trailing view is behind Batman. Forward view is in front, looking back toward his direction of travel.
+ // Pointer-drag orbiting is preserved while the view toggle is off.
  const desired=new THREE.Vector3(player.position.x-Math.sin(cameraYaw)*7,player.position.y+4.4,player.position.z-Math.cos(cameraYaw)*7);
  const backDir=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
  const cameraOffset=new THREE.Vector3().subVectors(camera.position,player.position);
