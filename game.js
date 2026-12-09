@@ -93,20 +93,20 @@ function buildPlayer(){
  player=new THREE.Group();scene.add(player);playerModel=new THREE.Group();player.add(playerModel);
  const suit=mat(0x101822,.48,.25), capeMat=new THREE.MeshStandardMaterial({color:0x080d15,roughness:.7,side:THREE.DoubleSide}), skin=mat(0x9c765f);
  const torso= new THREE.Mesh(new THREE.CapsuleGeometry(.43,.88,5,8),suit);torso.position.y=1.22;torso.castShadow=true;playerModel.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,14),skin);head.position.y=2.12;head.castShadow=true;playerModel.add(head);
- // Batman cowl, facing +Z.  Use a smooth, solid full-head shell rather than
- // a half-sphere whose opening can accidentally face the camera.
- const mask=new THREE.Mesh(new THREE.SphereGeometry(.31,18,14),suit);mask.position.set(0,2.12,.09);mask.scale.set(1.03,1.05,.82);mask.castShadow=true;playerModel.add(mask);
- const brow=new THREE.Mesh(new THREE.BoxGeometry(.50,.075,.035),suit);brow.position.set(0,2.29,.35);brow.castShadow=true;playerModel.add(brow);
+ // Turn the cowl toward the trailing camera without reversing Batman’s body or movement.
+ const headGroup=new THREE.Group();headGroup.position.y=2.12;headGroup.rotation.y=Math.PI;playerModel.add(headGroup);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,14),skin);head.castShadow=true;headGroup.add(head);
+ const mask=new THREE.Mesh(new THREE.SphereGeometry(.31,18,14),suit);mask.position.z=.09;mask.scale.set(1.03,1.05,.82);mask.castShadow=true;headGroup.add(mask);
+ const brow=new THREE.Mesh(new THREE.BoxGeometry(.50,.075,.035),suit);brow.position.set(0,.17,.35);brow.castShadow=true;headGroup.add(brow);
  // Put the eye sockets in front of the cowl shell so the openings remain visible.
  const socketMat=new THREE.MeshBasicMaterial({color:0x03070b});
  const eyeMat=new THREE.MeshBasicMaterial({color:0xeafcff});
  for(const x of [-.105,.105]){
-  const socket=new THREE.Mesh(new THREE.BoxGeometry(.155,.072,.022),socketMat);socket.position.set(x,2.22,.35);socket.rotation.z=x<0?.12:-.12;playerModel.add(socket);
-  const eye=new THREE.Mesh(new THREE.BoxGeometry(.105,.026,.018),eyeMat);eye.position.set(x,2.22,.369);eye.rotation.z=x<0?.12:-.12;playerModel.add(eye);
+  const socket=new THREE.Mesh(new THREE.BoxGeometry(.155,.072,.022),socketMat);socket.position.set(x,.10,.35);socket.rotation.z=x<0?.12:-.12;headGroup.add(socket);
+  const eye=new THREE.Mesh(new THREE.BoxGeometry(.105,.026,.018),eyeMat);eye.position.set(x,.10,.369);eye.rotation.z=x<0?.12:-.12;headGroup.add(eye);
  }
- const nose=new THREE.Mesh(new THREE.ConeGeometry(.055,.14,5),suit);nose.position.set(0,2.13,.36);nose.rotation.x=Math.PI/2;nose.castShadow=true;playerModel.add(nose);
- const cowl=new THREE.Mesh(new THREE.ConeGeometry(.14,.48,5),suit);cowl.position.set(-.19,2.48,0);cowl.rotation.z=-.12;playerModel.add(cowl);const cowl2=cowl.clone();cowl2.position.x=.19;playerModel.add(cowl2);
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(.055,.14,5),suit);nose.position.set(0,.01,.36);nose.rotation.x=Math.PI/2;nose.castShadow=true;headGroup.add(nose);
+ const cowl=new THREE.Mesh(new THREE.ConeGeometry(.14,.48,5),suit);cowl.position.set(-.19,.36,0);cowl.rotation.z=-.12;headGroup.add(cowl);const cowl2=cowl.clone();cowl2.position.x=.19;headGroup.add(cowl2);
  const cape=new THREE.Mesh(new THREE.ConeGeometry(.76,1.75,8,1,true),capeMat);cape.position.set(0,1.05,.34);cape.rotation.x=Math.PI;cape.scale.set(1,.92,.6);cape.castShadow=true;playerModel.add(cape);
  for(const x of [-.24,.24]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.7,4,6),suit);leg.position.set(x,.35,0);leg.castShadow=true;playerModel.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.65,4,6),suit);arm.position.set(x*2,1.35,0);arm.rotation.z=x<0?.12:-.12;playerModel.add(arm);}
 }
