@@ -1,0 +1,170 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const chapters = [
+['A Night at the Movies','The Tragedy','Park Row · Monarch Theatre','The Waynes take their son to see a film. In the rain-soaked alley, Gotham shows the child its cruelest face.','Martha Wayne','Stay close, Bruce. The city feels different after dark.'],
+['Walking Through Gotham','The Tragedy','Park Row · Crime Alley','A young Bruce retraces the path that changed his life, searching for an answer in the city’s shadows.','Bruce','Why does everyone look away when they pass this alley?'],
+['The Tragedy','The Tragedy','Crime Alley · The Moment','A single gunshot shatters a family. Bruce makes a promise no child should have to make.','Thomas Wayne','Bruce... don’t be afraid.'],
+['The Funeral','The Tragedy','Gotham Cemetery · Wayne Plot','Rain falls over the Wayne family plot. Alfred stays beside the boy as the city carries on.','Alfred','You will never have to face the world alone, Master Bruce.'],
+['An Empty Mansion','The Tragedy','Wayne Manor · East Wing','A grand home becomes a quiet prison. Find the keepsake Bruce left behind in his parents’ room.','Alfred','The house is very large, sir. It need not feel empty.'],
+['Growing Up Without Parents','The Young Bruce Wayne','Wayne Manor · The Library','Years pass. Bruce studies history, medicine and the city’s long record of injustice.','Alfred','Knowledge is a tool, sir. What matters is how one chooses to use it.'],
+["Alfred's Promise",'The Young Bruce Wayne','Wayne Manor · Conservatory','Alfred remembers the promise he made to the Waynes—and the one he makes to Bruce.','Alfred','I promised your parents I would protect you. I intend to keep it.'],
+['Questions About Gotham','The Young Bruce Wayne','Gotham · Narrows District','Bruce slips into the Narrows to learn how the forgotten half of Gotham survives.','Street Medic','The city’s not short on heroes, kid. It’s short on people who stay.'],
+['The Decision','The Young Bruce Wayne','Gotham · Riverside','A chance encounter forces Bruce to choose: look away, or finally act.','Bruce','I can’t change what happened. But I can choose what happens next.'],
+['Leaving Home','The Young Bruce Wayne','Gotham · The Docks','Bruce leaves Gotham with little more than his name and a question: how do criminals think?','Alfred','Wherever you go, sir, remember who you are.'],
+['The Road Begins','The Journey Begins','Far Country · Mountain Pass','Bruce’s search takes him far from Gotham. The first lesson is simple: survive the cold.','Guide','The mountain doesn’t care what your name is. Keep moving.'],
+['Learning to Fight','The Journey Begins','Dojo · Stone Courtyard','A demanding teacher tests Bruce’s discipline in a sparring trial.','Instructor','A fight is won long before the first blow.'],
+['The Detective','The Journey Begins','City Abroad · Old Quarter','Bruce studies a staged crime and learns to read the details everyone else misses.','Detective','Look at the things that don’t belong. That’s where a story starts.'],
+['Facing Fear','The Journey Begins','Mountain · Cavern','In the dark, Bruce confronts the fear that has followed him since childhood.','Bruce','I’m not afraid of the dark. I’m afraid of what I might become.'],
+['Returning Home','The Journey Begins','Gotham · Wayne Manor','Bruce returns to a city that has changed—and discovers how little has improved.','Alfred','Welcome home, sir. Gotham has not been resting.'],
+['Wayne Manor','The Batcave','Wayne Manor · Grounds','The old home holds secrets. Search the grounds for the strange marks Bruce remembers.','Alfred','Your father had a rather adventurous streak, Master Bruce.'],
+['The Hidden Cave','The Batcave','Wayne Estate · Underground','A hidden entrance opens into a vast cavern beneath the manor.','Bruce','A place to start over. A place to become something else.'],
+["Alfred's Warning",'The Batcave','The Batcave · Workshop','Alfred sees the danger in Bruce’s plan. Bruce sees no other way.','Alfred','Fear is a powerful tool, sir. It can cut both ways.'],
+['Building the Equipment','The Batcave','The Batcave · Armory','Prototype a utility belt and test its tools around the cave workshop.','Alfred','If you insist on jumping off rooftops, at least take a grapnel.'],
+['The First Batsuit','The Batcave','The Batcave · Suit Gallery','A symbol takes shape. The final fitting begins the night Gotham gets a new legend.','Bruce','They need something to fear. Something they don’t understand.'],
+['The First Night','The Dark Knight Rises','Gotham · East End Rooftops','Batman steps into the city. Stop an armed robbery and leave the criminals a warning.','Thug','You saw nothing! Get out of here!'],
+["Gotham's Criminals",'The Dark Knight Rises','Gotham · Dixon Docks','A smuggling route points to a network that thinks the city belongs to them.','Dockworker','They’ve got the whole waterfront paid off. Almost the whole thing.'],
+['The First Investigation','The Dark Knight Rises','Gotham · Crime Scene','Reconstruct a crime from a shell casing, a torn glove and one impossible footprint.','Gordon','You’re not police. But you’re asking the right questions.'],
+['A Symbol of Fear','The Dark Knight Rises','Gotham · Abandoned Foundry','A new silhouette appears in a gang hideout. Make sure the rumor travels faster than the truth.','Gang lookout','What was that? Who’s there?'],
+['The Batman','The Dark Knight Rises','Gotham · Cathedral Heights','The city finally has a name for its shadow. Batman follows a trail to a rooftop rendezvous.','Bruce','I am the night. I am Batman.'],
+['Commissioner Gordon','Gotham’s Enemies','GCPD · Rooftop','A weary lieutenant risks his career to share a lead with a masked stranger.','Gordon','I don’t know what you are. But Gotham needs what you’re doing.'],
+['The Penguin','Gotham’s Enemies','Gotham · Iceberg Lounge','A trail of counterfeit currency leads to Oswald Cobblepot’s glittering den.','Penguin','You can’t just waltz into my club, old chum.'],
+['The Riddler','Gotham’s Enemies','Gotham · Municipal Archives','A taunting puzzle hides evidence of a city contract. Solve the trail before it disappears.','Riddler','What has keys but opens no locks? The answer is right in front of you.'],
+['Two-Face','Gotham’s Enemies','Gotham · Courthouse','Harvey Dent’s past and present collide in a courthouse under siege.','Two-Face','Heads, I walk away. Tails, you do. Fair enough?'],
+['The Joker','Gotham’s Enemies','Gotham · Grand Avenue','A calling card and a laugh echo through the city. The Joker wants an audience.','Joker','Why so serious, Gotham? The show’s just getting started!'],
+['The Cat Burglar','Gotham’s Enemies','Gotham · Museum District','A nimble thief slips through a museum after closing. Follow the broken laser grid.','Museum Guard','Whatever she took, she left this behind.'],
+['Meeting Catwoman','Gotham’s Enemies','Gotham · Rooftop Gardens','Batman meets the thief behind the trail. Neither is quite sure whether to trust the other.','Catwoman','Try to keep up, bat. I don’t wait around.'],
+['A New Partner','Gotham’s Enemies','Wayne Manor · Study','A new face uncovers Bruce’s secret and insists on helping.','Dick Grayson','You can’t make me sit this out. I know what it’s like to lose everything.'],
+['Robin','Gotham’s Enemies','Gotham · Training Rooftop','Bruce tests Dick’s agility and judgment before he ever takes to the streets.','Bruce','The point isn’t to be fearless. It’s to know what you’re fighting for.'],
+['The Dynamic Duo','Gotham’s Enemies','Gotham · East End','Batman and Robin work together to dismantle a gang’s weapons exchange.','Robin','I thought you said this was a quiet stakeout.'],
+['A City in Danger','The Final Threat','Gotham · Power Station','The city grid is failing. Trace the sabotage before entire neighborhoods go dark.','Gordon','The whole east side is on backup power. We’re running out of time.'],
+["The Joker's Plan",'The Final Threat','Gotham · Amusement Mile','A series of clues reveals the Joker’s plan at the abandoned amusement park.','Joker','I left you a trail. Surely you can follow a few little breadcrumbs.'],
+['Gotham Under Threat','The Final Threat','Gotham · Clock Tower','A citywide broadcast sets the clock ticking. Disable the transmitter and protect the people below.','Alfred','Sir, the signal is coming from the clock tower. Please be careful.'],
+['The Final Confrontation','The Final Threat','Gotham · Monarch Theatre','The final confrontation returns to the place where it all began. Stop the Joker and end the night.','Joker','Back where it started, Bats. Isn’t that poetic?'],
+['The Legend of Batman','The Final Threat','Gotham · Sunrise Over the Narrows','Dawn breaks over Gotham. The city has a guardian now, and the story is only beginning.','Alfred','The city is safer tonight, sir. That is a beginning.']
+];
+const arcs=['THE TRAGEDY','THE YOUNG BRUCE WAYNE','THE JOURNEY BEGINS','THE BATCAVE','THE DARK KNIGHT RISES','GOTHAM’S ENEMIES','THE DYNAMIC DUO','THE FINAL THREAT'];
+const arcIndex=i=>i<5?0:i<10?1:i<15?2:i<20?3:i<25?4:i<30?5:i<35?6:7;
+const $=s=>document.querySelector(s), canvas=$('#world');
+let scene,camera,renderer,clock,player,playerModel,clue,trophy,exitMarker,landmarks=[],rain=[],scanMode=false,interactTarget=null,dialogueQueue=[],dialogueBusy=false,gameActive=false;
+let current=0, completed=new Set(), collected=new Set(), objectivesDone={clue:false,trophy:false};
+try{const saved=JSON.parse(localStorage.getItem('batmanBeginning40')||'{}');current=Math.min(39,saved.current||0);completed=new Set(saved.completed||[]);collected=new Set(saved.collected||[])}catch(e){}
+const keys={};
+function save(){localStorage.setItem('batmanBeginning40',JSON.stringify({current,completed:[...completed],collected:[...collected]}))}
+function mat(color,rough=.8,metal=0,emissive=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,emissive:color,emissiveIntensity:emissive})}
+function box(parent,x,y,z,w,h,d,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);parent.add(m);return m}
+function sphere(parent,x,y,z,r,material){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material);m.position.set(x,y,z);parent.add(m);return m}
+function setup(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x09131f);scene.fog=new THREE.FogExp2(0x09131f,.012);
+ camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,240);
+ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+ scene.add(new THREE.HemisphereLight(0x9abed1,0x151622,2.0));const moon=new THREE.DirectionalLight(0xc0e1ec,2.3);moon.position.set(-20,36,16);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(240,240),mat(0x111921,.43,.28));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ buildCity();buildPlayer();buildRain();
+ player.position.set(0,0,9);camera.position.set(0,5,17);clock=new THREE.Clock();window.addEventListener('resize',resize);animate();
+}
+function buildCity(){
+ const road=mat(0x111821,.48,.18), sidewalk=mat(0x29323a,.8), buildingMats=[0x202c38,0x26323b,0x1b2832,0x2a3036,0x202a34].map(c=>mat(c,.75,.12));
+ box(scene,0,-.17,0,240,.3,240,road);
+ // Four avenues, curbs and reflective lane marks
+ for(const axis of ['x','z'])for(const n of [-18,18]){let curb=box(scene,axis==='x'?0:.1,.005,axis==='x'?n:.1,axis==='x'?240:11,.04,axis==='x'?11:240,sidewalk);}
+ const lineMat=new THREE.MeshBasicMaterial({color:0x647780,transparent:true,opacity:.35});
+ for(let x=-110;x<110;x+=7)for(let z of [-18,18])box(scene,x,.012,z,3,.015,.1,lineMat);
+ // Tower blocks on a loose city grid, leaving wide streets around the player.
+ for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
+  if(Math.abs(gx)<=1&&Math.abs(gz)<=1)continue;
+  const cx=gx*26+(Math.random()-.5)*3,cz=gz*26+(Math.random()-.5)*3,w=12+Math.random()*7,d=12+Math.random()*7,h=12+Math.random()*42;
+  const b=box(scene,cx,h/2-.2,cz,w,h,d,buildingMats[Math.floor(Math.random()*buildingMats.length)]);b.castShadow=true;b.receiveShadow=true;
+  const roof=box(scene,cx,h+.0,cz,w+.2,.22,d+.2,mat(0x33404a));
+  // lit windows on both street-facing sides
+  const windowMat=new THREE.MeshBasicMaterial({color:0xffd18a,transparent:true,opacity:.68});
+  for(let yy=3;yy<h-2;yy+=3.8){for(let xx=-w/2+1.6;xx<w/2-1;xx+=3.2){if(Math.random()<.58)continue;const win=box(scene,cx+xx,yy,cz+d/2+.015,1.05,1.45,.04,windowMat);win.material=windowMat; if(Math.random()<.35)win.visible=false;}}
+  // Rooftop antenna
+  if(Math.random()<.68){const mast=box(scene,cx,h+1.1,cz,.12,2.2,.12,mat(0x56636a,.35,.55));sphere(scene,cx,h+2.35,cz,.18,mat(0x77d8d1,.25,.1,.7));}
+ }
+ // Distinct Gotham landmark tower
+ const tower=mat(0x263541,.65,.25);box(scene,-3,19,-34,18,38,16,tower).castShadow=true;
+ box(scene,-3,39,-34,22,1,20,mat(0x36434b));
+ for(let k=0;k<4;k++){const led=box(scene,-11+k*5,13,-25.9,.45,23,.08,mat(0x67dcd6,.2,.1,.7));}
+ // Street lamps with glowing heads
+ for(let x=-46;x<=46;x+=23)for(let z of [-24,24]){const pole=box(scene,x,3,z,.14,6,.14,mat(0x4c5961,.5,.5));box(scene,x,6,z,.9,.13,.5,mat(0x52636c,.45,.4));const glow=new THREE.PointLight(0x9acdd0,11,13,2);glow.position.set(x,5.7,z);scene.add(glow);}
+}
+function buildPlayer(){
+ player=new THREE.Group();scene.add(player);playerModel=new THREE.Group();player.add(playerModel);
+ const suit=mat(0x101822,.48,.25), capeMat=new THREE.MeshStandardMaterial({color:0x080d15,roughness:.7,side:THREE.DoubleSide}), skin=mat(0x9c765f);
+ const torso= new THREE.Mesh(new THREE.CapsuleGeometry(.43,.88,5,8),suit);torso.position.y=1.22;torso.castShadow=true;playerModel.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,14),skin);head.position.y=2.12;head.castShadow=true;playerModel.add(head);
+ const cowl=new THREE.Mesh(new THREE.ConeGeometry(.14,.48,5),suit);cowl.position.set(-.19,2.48,0);cowl.rotation.z=-.12;playerModel.add(cowl);const cowl2=cowl.clone();cowl2.position.x=.19;playerModel.add(cowl2);
+ const cape=new THREE.Mesh(new THREE.ConeGeometry(.76,1.75,8,1,true),capeMat);cape.position.set(0,1.05,.34);cape.rotation.x=Math.PI;cape.scale.set(1,.92,.6);cape.castShadow=true;playerModel.add(cape);
+ for(const x of [-.24,.24]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.7,4,6),suit);leg.position.set(x,.35,0);leg.castShadow=true;playerModel.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.65,4,6),suit);arm.position.set(x*2,1.35,0);arm.rotation.z=x<0?.12:-.12;playerModel.add(arm);}
+}
+function buildRain(){const geo=new THREE.BufferGeometry(),pos=[];for(let i=0;i<420;i++)pos.push((Math.random()-.5)*100,Math.random()*35,(Math.random()-.5)*100);geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const rainmat=new THREE.PointsMaterial({color:0xa8d8dd,size:.075,transparent:true,opacity:.48});const p=new THREE.Points(geo,rainmat);scene.add(p);rain.push(p);}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+const missionGroup=new THREE.Group();scene?.add(missionGroup);
+function clearGroup(g){while(g.children.length){const o=g.children.pop();o.parent=null;if(o.geometry)o.geometry.dispose();}}
+function makeMarker(x,z,color){const group=new THREE.Group();group.position.set(x,0,z);missionGroup.add(group);const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.045,8,32),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;ring.position.y=.12;group.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.025,.35,2.4,14,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.18,side:THREE.DoubleSide}));beam.position.y=1.3;group.add(beam);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.25,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2,metalness:.3,roughness:.2}));orb.position.y=1.15;group.add(orb);const light=new THREE.PointLight(color,2.4,5);light.position.y=1;group.add(light);return group;}
+function prepareChapter(n,showCard=true){
+ current=Math.max(0,Math.min(39,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
+ if(missionGroup.parent)missionGroup.parent.remove(missionGroup);clearGroup(missionGroup);scene.add(missionGroup);
+ player.position.set(0,0,9);player.rotation.y=0;camera.position.set(0,4.7,17);
+ clue=makeMarker(8,-7,0x68e4d8);trophy=collected.has(current)?null:makeMarker(-8,-6,0xf5c777);exitMarker=makeMarker(0,-18,0xa6c9d8);exitMarker.visible=false;
+ // A small scene-specific landmark anchors each mission and gives the district its own silhouette.
+ const dataMat=mat(0x263742,.65,.25);const title=chapters[current][2].split(' · ')[0];
+ if(/Theatre|Theater|Monarch|Cinema|Amusement/.test(title)){for(let i=-2;i<=2;i++){const col=box(missionGroup,i*2.7,2.6,-22,.55,5.2,.55,dataMat);col.castShadow=true;}box(missionGroup,0,5.3,-22,13,.4,1,dataMat);}
+ else if(/Manor|Wayne/.test(title)){box(missionGroup,0,3,-23,10,6,9,dataMat);for(let x of [-3,3]){const win=box(missionGroup,x,3,-18.42,1.3,1.9,.05,mat(0x8bcbd0,.3,.2,.3));}const roof=box(missionGroup,0,6.6,-23,12,.5,10,mat(0x18232c));}
+ else if(/Cemetery|Grave/.test(title)){for(let x=-5;x<=5;x+=2.5){box(missionGroup,x,.5,-22,.8,1,.4,mat(0x737c7c,.9));box(missionGroup,x,.98,-22,.4,.12,.42,mat(0x737c7c,.9));}}
+ else if(/Cave|Mountain/.test(title)){for(let i=0;i<8;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.2+Math.random()*1.8,0),mat(0x293841,.92));rock.position.set(-7+i*2,Math.random()*2,-22-Math.random()*3);missionGroup.add(rock);}}
+ else if(/Docks|Riverside|Waterfront/.test(title)){for(let x=-7;x<=7;x+=3.5){box(missionGroup,x,1.5,-22,2.4,3,2.5,mat(0x5c4336,.9));box(missionGroup,x,3.2,-22,2.5,.25,2.6,mat(0x7d6044,.8));}}
+ else {for(let x of [-5,5]){const pillar=box(missionGroup,x,2,-22,.7,4,.7,dataMat);pillar.castShadow=true;}box(missionGroup,0,4,-22,11,.5,.7,dataMat);}
+ $('#chapter-label').innerHTML=`CHAPTER ${String(current+1).padStart(2,'0')} <i>·</i> ${data[0].toUpperCase()}`;
+ $('#arc-label').textContent=`ARC ${arcIndex(current)+1} · ${arcs[arcIndex(current)]}`;
+ $('#mission-title').textContent=data[0];$('#mission-description').textContent=`${data[2]} — ${data[3].slice(0,84)}${data[3].length>84?'…':''}`;
+ $('#objectives').innerHTML=`<div class="objective ${objectivesDone.clue?'done':''}" id="obj-clue">Investigate the scene</div><div class="objective ${objectivesDone.trophy?'done':''}" id="obj-trophy">Find this chapter’s Riddler trophy</div><div class="objective" id="obj-exit">Reach the extraction point</div>`;
+ $('#trophy-count').textContent=String(collected.size).padStart(2,'0');$('#progress-fill').style.width=`${completed.size/40*100}%`;
+ $('#map-player').style.left='47px';$('#map-player').style.top='45px';
+ if(showCard){$('#card-arc').textContent=`ARC ${arcIndex(current)+1} · ${arcs[arcIndex(current)]}`;$('#card-number').textContent=String(current+1).padStart(2,'0');$('#card-title').textContent=data[0];$('#card-subtitle').textContent=data[2].toUpperCase();$('#chapter-card').classList.remove('hidden');}
+ save();updateObjectives();
+}
+function updateObjectives(){
+ const clueEl=$('#obj-clue'),trophyEl=$('#obj-trophy'),exitEl=$('#obj-exit');if(clueEl)clueEl.classList.toggle('done',objectivesDone.clue);if(trophyEl)trophyEl.classList.toggle('done',objectivesDone.trophy);
+ if(exitMarker)exitMarker.visible=objectivesDone.clue&&objectivesDone.trophy;if(exitEl)exitEl.classList.toggle('done',completed.has(current));
+}
+function showToast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2100);}
+function startDialogue(lines){dialogueQueue=lines.map(line=>Array.isArray(line)?line:[chapters[current][4],line]);dialogueBusy=dialogueQueue.length>0;if(dialogueBusy)nextDialogue();}
+function nextDialogue(){if(!dialogueQueue.length){dialogueBusy=false;$('#dialogue').classList.add('hidden');return;}const [speaker,line]=dialogueQueue.shift();$('#speaker').textContent=speaker.toUpperCase();$('#dialogue-text').textContent=line;$('#dialogue').classList.remove('hidden');}
+function doInteract(){if(!gameActive||dialogueBusy)return;if(!interactTarget){showToast('Nothing to interact with nearby.');return;}
+ if(interactTarget==='clue'){
+  if(objectivesDone.clue){showToast('You have already examined the evidence.');return;}objectivesDone.clue=true;updateObjectives();showToast('EVIDENCE LOGGED · '+chapters[current][2].split(' · ')[0].toUpperCase());const d=chapters[current];startDialogue([[d[4],d[5]],['BATCOMPUTER','The evidence points to a larger story. Keep looking.']]);
+ }else if(interactTarget==='trophy'){
+  if(objectivesDone.trophy){showToast('This trophy has already been secured.');return;}objectivesDone.trophy=true;collected.add(current);if(trophy){missionGroup.remove(trophy);trophy=null;}updateObjectives();$('#trophy-count').textContent=String(collected.size).padStart(2,'0');showToast('RIDDLER TROPHY SECURED · '+String(collected.size).padStart(2,'0')+'/40');startDialogue([['RIDDLER','A little souvenir for the world’s greatest detective. How thoughtful of me.']]);save();
+ }else if(interactTarget==='exit'){
+  if(!objectivesDone.clue||!objectivesDone.trophy){showToast('Investigate the scene and secure the Riddler trophy first.');return;}completeChapter();
+ }
+}
+function completeChapter(){completed.add(current);save();$('#complete-title').textContent=current===39?'The Legend of Batman':(current===4?'A Promise Kept':'The Story Continues');$('#complete-copy').textContent=current===39?'Gotham has a guardian. But every ending is another beginning.':'Evidence secured. Another piece of Gotham’s story falls into place.';$('#complete-stats').textContent=`CHAPTER ${String(current+1).padStart(2,'0')} OF 40  ·  ${collected.size} / 40 RIDDLER TROPHIES`;$('#next-button').innerHTML=current===39?'PLAY AGAIN <span>↻</span>':'NEXT CHAPTER <span>→</span>';$('#chapter-complete').classList.remove('hidden');gameActive=false;}
+function nextChapter(){if(current===39){current=0;completed.clear();collected.clear();save();}else current++;$('#chapter-complete').classList.add('hidden');prepareChapter(current,true);gameActive=false;}
+function beginPlay(){if($('#chapter-card').classList.contains('hidden'))return;$('#chapter-card').classList.add('hidden');gameActive=true;const d=chapters[current];startDialogue([[d[4],d[5]],['BATCOMPUTER','Detective mode can reveal the evidence trail. Find the clue and the trophy, then head to the extraction marker.']]);}
+function scan(){if(!gameActive)return;scanMode=!scanMode;scene.fog.density=scanMode?.006:.012;if(clue)clue.visible=true;if(trophy)trophy.visible=true;showToast(scanMode?'DETECTIVE MODE · EVIDENCE HIGHLIGHTED':'DETECTIVE MODE OFF');}
+function strike(){if(!gameActive||dialogueBusy)return;playerModel.rotation.x=-.14;setTimeout(()=>{if(playerModel)playerModel.rotation.x=0},160);showToast('CAPE STRIKE');}
+function setKey(k,on){keys[k]=on;}
+function bind(){
+ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='e')doInteract();if(k==='q')scan();if(k===' '||k==='f')strike();if(k==='enter'){if(!$('#chapter-card').classList.contains('hidden'))beginPlay();else if(dialogueBusy)nextDialogue();}}setKey(k,true);});
+ window.addEventListener('keyup',e=>setKey(e.key.toLowerCase(),false));
+ $('#start-button').addEventListener('click',()=>{$('#intro').classList.add('hidden');prepareChapter(current,true);});
+ $('#dialogue-next').addEventListener('click',nextDialogue);$('#dialogue').addEventListener('click',e=>{if(e.target.id!=='dialogue-next')nextDialogue();});$('#chapter-card').addEventListener('click',beginPlay);
+ $('#next-button').addEventListener('click',nextChapter);$('#menu-button').addEventListener('click',openMenu);$('#close-menu').addEventListener('click',()=>$('#chapter-menu').classList.add('hidden'));
+ document.querySelectorAll('.mobile-controls [data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true)});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,e=>{e.preventDefault();setKey(k,false)});});
+ document.querySelectorAll('.mobile-controls [data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const a=b.dataset.action;if(a==='scan')scan();if(a==='interact')doInteract();if(a==='strike')strike();}));
+}
+function openMenu(){const list=$('#chapter-list');list.innerHTML='';chapters.forEach((c,i)=>{const b=document.createElement('button');b.className='chapter-item'+(current===i?' active':'');b.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${c[0]}<small>${c[2].toUpperCase()}</small></span>`;b.addEventListener('click',()=>{$('#chapter-menu').classList.add('hidden');$('#intro').classList.add('hidden');$('#chapter-complete').classList.add('hidden');prepareChapter(i,true);gameActive=false;});list.appendChild(b);});$('#chapter-menu').classList.remove('hidden');}
+function getNearest(){const p=player.position;let nearest=null,dist=2.25;for(const [id,obj] of [['clue',clue],['trophy',trophy],['exit',exitMarker]]){if(!obj||!obj.visible)continue;const d=p.distanceTo(obj.position);if(d<dist){dist=d;nearest=id;}}return nearest;}
+function animate(){requestAnimationFrame(animate);if(!scene||!renderer)return;const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ if(gameActive&&!dialogueBusy){let x=0,z=0;if(keys.w||keys.arrowup)z-=1;if(keys.s||keys.arrowdown)z+=1;if(keys.a||keys.arrowleft)x-=1;if(keys.d||keys.arrowright)x+=1;const len=Math.hypot(x,z)||1;x/=len;z/=len;const speed=(keys.shift?8:4.7);if(x||z){const yaw=player.rotation.y;const dx=x*Math.cos(yaw)-z*Math.sin(yaw),dz=x*Math.sin(yaw)+z*Math.cos(yaw);player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);player.rotation.y=Math.atan2(-dx,-dz);playerModel.position.y=Math.sin(t*12)*.035;}}
+ const yaw=player.rotation.y;const desired=new THREE.Vector3(player.position.x+Math.sin(yaw)*7,player.position.y+4.4,player.position.z+Math.cos(yaw)*7);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.25,player.position.z);
+ for(const obj of [clue,trophy,exitMarker])if(obj&&obj.visible){obj.rotation.y+=dt*.7;obj.position.y=Math.sin(t*2.2)*.1;const beam=obj.children[1];if(beam)beam.material.opacity=.12+Math.sin(t*3)*.07;}
+ interactTarget=getNearest();$('#interact-hint').classList.toggle('show',!!interactTarget&&gameActive&&!dialogueBusy);if(interactTarget){const label=interactTarget==='clue'?'[ E ] INVESTIGATE':interactTarget==='trophy'?'[ E ] COLLECT TROPHY':'[ E ] EXTRACT';$('#interact-hint').textContent=label;}
+ const mp=$('#map-player');mp.style.left=`${THREE.MathUtils.clamp(47+player.position.x*.48,8,86)}px`;mp.style.top=`${THREE.MathUtils.clamp(45+player.position.z*.48,8,86)}px`;
+ for(const points of rain){const a=points.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*18;if(y<0)y=35;a.setY(i,y);}a.needsUpdate=true;}
+ if(scanMode){if(clue)clue.visible=true;if(trophy)trophy.visible=true;}
+ renderer.render(scene,camera);
+}
+setup();bind();prepareChapter(current,false);$('#trophy-count').textContent=String(collected.size).padStart(2,'0');$('#loading').classList.add('done');setTimeout(()=>$('#loading').remove(),600);

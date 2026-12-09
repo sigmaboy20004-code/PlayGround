@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070b12"><title>Batman: The Beginning — 40 Chapters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main id="game"><canvas id="world"></canvas>
+<div class="vignette"></div><header class="topbar"><div class="brand"><span class="bat-mark">◈</span><div>BATMAN <small>THE BEGINNING</small></div></div><div class="chapter-label" id="chapter-label">CHAPTER 01 <i>·</i> A NIGHT AT THE MOVIES</div><button id="menu-button" class="icon-button" aria-label="Open chapters">☰</button></header>
+<section class="hud" id="hud"><div class="mission-card"><div class="eyebrow" id="arc-label">PROLOGUE · GOTHAM CITY</div><h1 id="mission-title">A Night at the Movies</h1><p id="mission-description">Explore the city. Find the evidence. Follow the story.</p><div class="objectives" id="objectives"></div></div><div class="right-hud"><div class="map"><div class="map-ring"></div><div class="map-player" id="map-player"></div><div class="map-dot clue-dot"></div><div class="map-dot trophy-dot"></div><span>GOTHAM</span></div><div class="collect-count"><b id="trophy-count">00</b><span>RIDDLER TROPHIES</span></div></div></section>
+<div class="reticle" id="reticle"><span></span></div><div class="interact-hint" id="interact-hint">[ E ] INVESTIGATE</div>
+<div class="bottom-hud"><div class="controls"><span><kbd>W A S D</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>Q</kbd> DETECTIVE</span><span><kbd>E</kbd> INTERACT</span><span><kbd>SPACE</kbd> STRIKE</span></div><div class="chapter-progress"><span id="progress-label">STORY PROGRESS</span><div class="progress-track"><i id="progress-fill"></i></div></div></div>
+<div class="scanlines"></div><div class="toast" id="toast"></div>
+<div class="dialogue hidden" id="dialogue"><div class="dialogue-rule"></div><div class="speaker" id="speaker">ALFRED</div><div class="dialogue-text" id="dialogue-text"></div><button id="dialogue-next">CONTINUE <span>↗</span></button></div>
+<div class="overlay" id="intro"><div class="intro-backdrop"></div><div class="intro-copy"><div class="eyebrow">A GOTHAM CITY STORY · 40 CHAPTERS</div><h2>Every legend<br>has a <em>beginning.</em></h2><p>Before the cowl, there was a boy who lost everything.<br>Now Gotham is waiting for its reckoning.</p><button class="primary-button" id="start-button">BEGIN THE STORY <span>→</span></button><div class="save-note">A CINEMATIC 3D ADVENTURE · YOUR PROGRESS SAVES AUTOMATICALLY</div></div><div class="intro-side">GOTHAM<br><span>EST. 1635</span></div></div>
+<div class="overlay chapter-menu hidden" id="chapter-menu"><div class="menu-panel"><div class="eyebrow">THE COMPLETE STORY</div><h2>40 chapters.<br><em>One legend.</em></h2><button class="close-button" id="close-menu">×</button><div id="chapter-list" class="chapter-list"></div></div></div>
+<div class="overlay chapter-card hidden" id="chapter-card"><div class="eyebrow" id="card-arc">ARC 1 · THE TRAGEDY</div><div class="card-number" id="card-number">01</div><h2 id="card-title">A Night at the Movies</h2><p id="card-subtitle">GOTHAM CITY · 1981</p><div class="card-rule"></div><span>PRESS <b>ENTER</b> TO CONTINUE</span></div>
+<div class="overlay chapter-complete hidden" id="chapter-complete"><div class="complete-content"><div class="eyebrow">CHAPTER COMPLETE</div><div class="complete-icon">✦</div><h2 id="complete-title">A New Shadow</h2><p id="complete-copy">The first piece of the truth is yours.</p><div class="complete-stats" id="complete-stats">RIDDLER TROPHY SECURED</div><button class="primary-button" id="next-button">NEXT CHAPTER <span>→</span></button></div></div>
+<div class="mobile-controls"><div class="dpad"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div><div class="mobile-actions"><button data-action="scan">SCAN</button><button data-action="interact">USE</button><button data-action="strike">HIT</button></div></div>
+<div class="loading" id="loading"><div class="loader-mark">◈</div><div>GOTHAM IS WAITING</div></div>
+</main><script type="module" src="game.js"></script></body></html>
