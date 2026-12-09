@@ -45,7 +45,7 @@ const chapters = [
 const arcs=['THE TRAGEDY','THE YOUNG BRUCE WAYNE','THE JOURNEY BEGINS','THE BATCAVE','THE DARK KNIGHT RISES','GOTHAM’S ENEMIES','THE DYNAMIC DUO','THE FINAL THREAT'];
 const arcIndex=i=>i<5?0:i<10?1:i<15?2:i<20?3:i<25?4:i<30?5:i<35?6:7;
 const $=s=>document.querySelector(s), canvas=$('#world');
-let scene,camera,renderer,clock,player,playerModel,clue,trophy,exitMarker,landmarks=[],rain=[],scanMode=false,interactTarget=null,dialogueQueue=[],dialogueBusy=false,gameActive=false;
+let scene,camera,renderer,clock,player,playerModel,playerHead,clue,trophy,exitMarker,landmarks=[],rain=[],scanMode=false,interactTarget=null,dialogueQueue=[],dialogueBusy=false,gameActive=false;
 let cameraOrbit=0,draggingCamera=false,lastPointerX=0,lastPointerY=0,cameraHeight=4.4;
 let current=0, completed=new Set(), collected=new Set(), objectivesDone={clue:false,trophy:false};
 try{const saved=JSON.parse(localStorage.getItem('batmanBeginning40')||'{}');current=Math.min(39,saved.current||0);completed=new Set(saved.completed||[]);collected=new Set(saved.collected||[])}catch(e){}
@@ -94,7 +94,7 @@ function buildPlayer(){
  const suit=mat(0x101822,.48,.25), capeMat=new THREE.MeshStandardMaterial({color:0x080d15,roughness:.7,side:THREE.DoubleSide}), skin=mat(0x9c765f);
  const torso= new THREE.Mesh(new THREE.CapsuleGeometry(.43,.88,5,8),suit);torso.position.y=1.22;torso.castShadow=true;playerModel.add(torso);
  // Turn the cowl toward the trailing camera without reversing Batman’s body or movement.
- const headGroup=new THREE.Group();headGroup.position.y=2.12;headGroup.rotation.y=Math.PI;playerModel.add(headGroup);
+ const headGroup=new THREE.Group();headGroup.position.y=2.12;headGroup.rotation.y=Math.PI;playerModel.add(headGroup);playerHead=headGroup;
  const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,14),skin);head.castShadow=true;headGroup.add(head);
   // Wrap the cowl over the back of the head as well as the face.
   const backCowl=new THREE.Mesh(new THREE.SphereGeometry(.325,18,14,0,Math.PI*2,0,Math.PI*.72),suit);backCowl.position.z=-.04;backCowl.scale.set(1.02,1.04,.96);backCowl.rotation.x=Math.PI*.02;backCowl.castShadow=true;headGroup.add(backCowl);
@@ -185,6 +185,14 @@ function animate(){requestAnimationFrame(animate);if(!scene||!renderer)return;co
   const dz=cameraRight.z*strafe+cameraForward.z*forward;
   const speed=(keys.shift?8:4.7);if(dx||dz){player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);player.rotation.y=Math.atan2(dx,dz);playerModel.position.y=Math.sin(t*12)*.035;}}
  const cameraYaw=cameraOrbit;
+ // Keep Batman’s visible face toward the camera while the body follows movement.
+ // Limit the head turn so the reverse side of the cowl is never presented to the camera.
+ if(playerHead){
+  const relativeYaw=cameraYaw-player.rotation.y;
+  const boundedYaw=THREE.MathUtils.clamp(relativeYaw,-1.05,1.05);
+  const targetHeadYaw=Math.PI+boundedYaw;
+  playerHead.rotation.y=THREE.MathUtils.lerp(playerHead.rotation.y,targetHeadYaw,1-Math.pow(.0005,dt));
+ }
  // Thumb or mouse dragging smoothly orbits around Batman and adjusts camera height.
 
  const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*7,player.position.y+cameraHeight,player.position.z+Math.cos(cameraYaw)*7);
