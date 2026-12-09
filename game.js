@@ -96,6 +96,8 @@ function buildPlayer(){
  // Turn the cowl toward the trailing camera without reversing Batman’s body or movement.
  const headGroup=new THREE.Group();headGroup.position.y=2.12;headGroup.rotation.y=Math.PI;playerModel.add(headGroup);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,14),skin);head.castShadow=true;headGroup.add(head);
+  // Wrap the cowl over the back of the head as well as the face.
+  const backCowl=new THREE.Mesh(new THREE.SphereGeometry(.325,18,14,0,Math.PI*2,0,Math.PI*.72),suit);backCowl.position.z=-.04;backCowl.scale.set(1.02,1.04,.96);backCowl.rotation.x=Math.PI*.02;backCowl.castShadow=true;headGroup.add(backCowl);
  const mask=new THREE.Mesh(new THREE.SphereGeometry(.31,18,14),suit);mask.position.z=.09;mask.scale.set(1.03,1.05,.82);mask.castShadow=true;headGroup.add(mask);
  const brow=new THREE.Mesh(new THREE.BoxGeometry(.50,.075,.035),suit);brow.position.set(0,.17,.35);brow.castShadow=true;headGroup.add(brow);
  // Put the eye sockets in front of the cowl shell so the openings remain visible.
