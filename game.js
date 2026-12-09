@@ -1,7 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const chapters = [
-['A Night at the Movies','The Tragedy','Park Row · Monarch Theatre','Young Bruce leaves the movie with his parents, still holding his ice cream, before the night changes everything.','Martha Wayne','I hope you enjoyed the movie, Bruce. Don’t drop your ice cream.'],
+['A Night at the Movies','The Tragedy','Park Row · Monarch Theatre','Young Bruce walks with his parents toward the Monarch Theatre, excited for a night at the movies and still holding his ice cream.','Martha Wayne','We’re nearly at the theatre, Bruce. Don’t drop your ice cream.'],
 ['Walking Through Gotham','The Tragedy','Park Row · Crime Alley','A young Bruce retraces the path that changed his life, searching for an answer in the city’s shadows.','Bruce','Why does everyone look away when they pass this alley?'],
 ['The Tragedy','The Tragedy','Crime Alley · The Moment','A single gunshot shatters a family. Bruce makes a promise no child should have to make.','Thomas Wayne','Bruce... don’t be afraid.'],
 ['The Funeral','The Tragedy','Gotham Cemetery · Wayne Plot','Rain falls over the Wayne family plot. Alfred stays beside the boy as the city carries on.','Alfred','You will never have to face the world alone, Master Bruce.'],
@@ -45,7 +45,7 @@ const chapters = [
 const arcs=['THE TRAGEDY','THE YOUNG BRUCE WAYNE','THE JOURNEY BEGINS','THE BATCAVE','THE DARK KNIGHT RISES','GOTHAM’S ENEMIES','THE DYNAMIC DUO','THE FINAL THREAT'];
 const arcIndex=i=>i<5?0:i<10?1:i<15?2:i<20?3:i<25?4:i<30?5:i<35?6:7;
 const $=s=>document.querySelector(s), canvas=$('#world');
-let scene,camera,renderer,clock,player,playerModel,childModel,clue,trophy,exitMarker,landmarks=[],rain=[],scanMode=false,interactTarget=null,dialogueQueue=[],dialogueBusy=false,gameActive=false;
+let scene,camera,renderer,clock,player,playerModel,childModel,parents=[],clue,trophy,exitMarker,landmarks=[],rain=[],scanMode=false,interactTarget=null,dialogueQueue=[],dialogueBusy=false,gameActive=false;
 let cameraOrbit=0,draggingCamera=false,lastPointerX=0,lastPointerY=0,cameraHeight=4.4;
 let current=0, completed=new Set(), collected=new Set(), objectivesDone={clue:false,trophy:false};
 try{const saved=JSON.parse(localStorage.getItem('batmanBeginning40')||'{}');current=Math.min(39,saved.current||0);completed=new Set(saved.completed||[]);collected=new Set(saved.collected||[])}catch(e){}
@@ -131,6 +131,28 @@ function buildPlayer(){
  const cone=new THREE.Mesh(new THREE.ConeGeometry(.085,.25,8),mat(0xc58a4d,.9));cone.rotation.z=Math.PI;cone.position.y=.015;cone.castShadow=true;iceCream.add(cone);
  const scoop=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),mat(0xf0c6c2,.72));scoop.position.y=.17;scoop.scale.set(1,.88,1);scoop.castShadow=true;iceCream.add(scoop);
  childModel.userData.iceCream=iceCream;
+  buildParents();
+}
+function buildParents(){
+ const makeParent=(coatColor,pantsColor,hairColor,skinColor,shirtColor,isMartha)=>{
+  const group=new THREE.Group(),arms=[],legs=[];player.add(group);
+  const coat=mat(coatColor,.84),pants=mat(pantsColor,.9),hair=mat(hairColor,.88),skin=mat(skinColor,.9),shirt=mat(shirtColor,.9),shoe=mat(0x171719,.8);
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.72,4,8),coat);torso.position.y=1.12;torso.castShadow=true;group.add(torso);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.17,8),skin);neck.position.y=1.62;group.add(neck);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.255,14,12),skin);head.position.set(0,1.88,.015);head.castShadow=true;group.add(head);
+  const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.27,14,10),hair);hairCap.position.set(0,1.98,-.045);hairCap.scale.set(1.02,.68,1.02);hairCap.castShadow=true;group.add(hairCap);
+  if(isMartha){for(const x of [-.22,.22]){const lock=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.35,4,8),hair);lock.position.set(x,1.8,-.005);lock.castShadow=true;group.add(lock);}}
+  else{const part=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),hair);part.position.set(-.1,2.08,.025);part.scale.set(1,.34,.8);group.add(part);}
+  const eyes=new THREE.MeshBasicMaterial({color:0x211916});for(const x of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),eyes);eye.position.set(x,1.91,.245);group.add(eye);}
+  const lapel=new THREE.Mesh(new THREE.ConeGeometry(.12,.34,4),shirt);lapel.position.set(0,1.43,.285);group.add(lapel);
+  if(isMartha){const scarf=new THREE.Mesh(new THREE.BoxGeometry(.35,.12,.34),mat(0x9a675d,.85));scarf.position.set(0,1.54,.04);group.add(scarf);}
+  else{const tie=new THREE.Mesh(new THREE.BoxGeometry(.07,.34,.035),mat(0x773b3b,.7));tie.position.set(0,1.25,.306);group.add(tie);}
+  for(const x of [-.15,.15]){const pivot=new THREE.Group();pivot.position.set(x,.69,0);group.add(pivot);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.47,4,7),pants);leg.position.y=-.31;leg.castShadow=true;pivot.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.19,.1,.3),shoe);foot.position.set(0,-.59,.055);pivot.add(foot);legs.push(pivot);}
+  for(const x of [-.39,.39]){const pivot=new THREE.Group();pivot.position.set(x,1.45,0);group.add(pivot);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.48,4,7),coat);arm.position.y=-.27;arm.castShadow=true;pivot.add(arm);arms.push(pivot);}
+  group.position.set(isMartha?-1.18:1.18,0,isMartha?.18:-.18);
+  return {group,arms,legs};
+ };
+ parents=[makeParent(0x563c3b,0x292a32,0x39251f,0xd1a083,0xcac1b2,true),makeParent(0x303b49,0x282b30,0x332822,0xb98265,0xd0c8b7,false)];
 }
 function buildRain(){const geo=new THREE.BufferGeometry(),pos=[];for(let i=0;i<420;i++)pos.push((Math.random()-.5)*100,Math.random()*35,(Math.random()-.5)*100);geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const rainmat=new THREE.PointsMaterial({color:0xa8d8dd,size:.075,transparent:true,opacity:.48});const p=new THREE.Points(geo,rainmat);scene.add(p);rain.push(p);}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
@@ -171,7 +193,7 @@ function buildTheatre(parent){
 function prepareChapter(n,showCard=true){
  current=Math.max(0,Math.min(39,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
  if(missionGroup.parent)missionGroup.parent.remove(missionGroup);clearGroup(missionGroup);scene.add(missionGroup);
- const childEra=current<5;playerModel.visible=!childEra;childModel.visible=childEra;childModel.userData.iceCream.visible=current<=1;
+ const childEra=current<5;playerModel.visible=!childEra;childModel.visible=childEra;parents.forEach(parent=>parent.group.visible=current===0);childModel.userData.iceCream.visible=current<=1;
  cameraOrbit=0;cameraHeight=childEra?3.5:4.4;player.position.set(0,0,9);player.rotation.y=0;camera.position.set(0,cameraHeight,16);camera.lookAt(0,childEra ? 0.9 : 1.25,9);
  clue=makeMarker(8,-7,0x68e4d8);trophy=collected.has(current)?null:makeMarker(-8,-6,0xf5c777);exitMarker=makeMarker(0,-18,0xa6c9d8);exitMarker.visible=false;
  // A small scene-specific landmark anchors each mission and gives the district its own silhouette.
@@ -238,7 +260,7 @@ function animate(){requestAnimationFrame(animate);if(!scene||!renderer)return;co
   const cameraRight=new THREE.Vector3(Math.cos(cameraOrbit),0,-Math.sin(cameraOrbit));
   const dx=cameraRight.x*strafe+cameraForward.x*forward;
   const dz=cameraRight.z*strafe+cameraForward.z*forward;
-  const speed=(keys.shift?8:4.7);if(dx||dz){player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);player.rotation.y=Math.atan2(dx,dz);playerModel.position.y=Math.sin(t*12)*.035;childModel.position.y=Math.sin(t*12)*.035;}}
+  const speed=(keys.shift?8:4.7);if(dx||dz){player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);player.rotation.y=Math.atan2(dx,dz);playerModel.position.y=Math.sin(t*12)*.035;childModel.position.y=Math.sin(t*12)*.035;for(const parent of parents){parent.group.position.y=Math.abs(Math.sin(t*12))*.035;parent.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(t*12+i*Math.PI)*.42);parent.arms.forEach((arm,i)=>arm.rotation.x=Math.sin(t*12+i*Math.PI+Math.PI)*.28);}}}
  const cameraYaw=cameraOrbit;
  // Camera orbit is independent; the head inherits the player’s movement-facing rotation.
  // Thumb or mouse dragging smoothly orbits around Batman and adjusts camera height.
