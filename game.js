@@ -268,7 +268,11 @@ function doInteract(){if(!gameActive||dialogueBusy)return;if(!interactTarget){sh
 }
 function completeChapter(){completed.add(current);save();$('#complete-title').textContent=current===39?'The Legend of Batman':(current===4?'A Promise Kept':'The Story Continues');$('#complete-copy').textContent=current===39?'Gotham has a guardian. But every ending is another beginning.':'Evidence secured. Another piece of Gotham’s story falls into place.';$('#complete-stats').textContent=`CHAPTER ${String(current+1).padStart(2,'0')} OF 40  ·  ${collected.size} / 40 RIDDLER TROPHIES`;$('#next-button').innerHTML=current===39?'PLAY AGAIN <span>↻</span>':'NEXT CHAPTER <span>→</span>';$('#chapter-complete').classList.remove('hidden');gameActive=false;}
 function nextChapter(){if(current===39){current=0;completed.clear();collected.clear();save();}else current++;$('#chapter-complete').classList.add('hidden');prepareChapter(current,true);gameActive=false;}
-function beginPlay(){if($('#chapter-card').classList.contains('hidden'))return;$('#chapter-card').classList.add('hidden');gameActive=true;const d=chapters[current];startDialogue([[d[4],d[5]],['BATCOMPUTER','Detective mode can reveal the evidence trail. Find the clue and the trophy, then head to the extraction marker.']]);}
+function beginPlay(){if($('#chapter-card').classList.contains('hidden'))return;$('#chapter-card').classList.add('hidden');gameActive=true;const d=chapters[current];const introLines=current===0?[
+ ['Martha Wayne','We’re nearly at the theatre, Bruce. Don’t drop your ice cream.'],
+ ['BATCOMPUTER','CHAPTER 01 // A NIGHT AT THE MOVIES\nLOCATION: PARK ROW · MONARCH THEATRE\nSTATUS: ARRIVAL IN PROGRESS'],
+ ['BATCOMPUTER','Objective: investigate the scene, secure the Riddler trophy, and reach the extraction point.']
+]:[[d[4],d[5]],['BATCOMPUTER','Detective mode can reveal the evidence trail. Find the clue and the trophy, then head to the extraction marker.']];startDialogue(introLines);}
 function scan(){if(!gameActive)return;scanMode=!scanMode;scene.fog.density=scanMode?.006:.012;if(clue)clue.visible=true;if(trophy)trophy.visible=true;showToast(scanMode?'DETECTIVE MODE · EVIDENCE HIGHLIGHTED':'DETECTIVE MODE OFF');}
 function strike(){if(!gameActive||dialogueBusy)return;playerModel.rotation.x=-.14;setTimeout(()=>{if(playerModel)playerModel.rotation.x=0},160);showToast('CAPE STRIKE');}
 function setKey(k,on){keys[k]=on;}
@@ -279,7 +283,7 @@ function bind(){
  canvas.addEventListener('pointercancel',()=>{draggingCamera=false;});
  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='e')doInteract();if(k==='q')scan();if(k===' '||k==='f')strike();if(k==='enter'){if(!$('#chapter-card').classList.contains('hidden'))beginPlay();else if(dialogueBusy)nextDialogue();}}setKey(k,true);});
  window.addEventListener('keyup',e=>setKey(e.key.toLowerCase(),false));
- $('#start-button').addEventListener('click',()=>{$('#intro').classList.add('hidden');prepareChapter(current,true);});
+ $('#start-button').addEventListener('click',()=>{const startButton=$('#start-button');startButton.textContent='LOADING CHAPTER 01';startButton.disabled=true;$('#intro').classList.add('hidden');prepareChapter(current,true);if(current===0){$('#card-arc').textContent='ARC 1 · THE TRAGEDY';$('#card-number').textContent='01';$('#card-title').textContent='A Night at the Movies';$('#card-subtitle').textContent='PARK ROW · MONARCH THEATRE';}startButton.textContent='BEGIN THE STORY';startButton.disabled=false;});
  $('#dialogue-next').addEventListener('click',nextDialogue);$('#dialogue').addEventListener('click',e=>{if(e.target.id!=='dialogue-next')nextDialogue();});$('#chapter-card').addEventListener('click',beginPlay);
  $('#next-button').addEventListener('click',nextChapter);$('#menu-button').addEventListener('click',openMenu);$('#close-menu').addEventListener('click',()=>$('#chapter-menu').classList.add('hidden'));
  document.querySelectorAll('.mobile-controls [data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true)});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,e=>{e.preventDefault();setKey(k,false)});});
