@@ -140,7 +140,7 @@ function makeMarker(x,z,color){const group=new THREE.Group();group.position.set(
 function prepareChapter(n,showCard=true){
  current=Math.max(0,Math.min(39,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
  if(missionGroup.parent)missionGroup.parent.remove(missionGroup);clearGroup(missionGroup);scene.add(missionGroup);
- const childEra=current<5;playerModel.visible=!childEra;childModel.visible=childEra;childModel.userData.iceCream.visible=current===0;
+ const childEra=current<5;playerModel.visible=!childEra;childModel.visible=childEra;childModel.userData.iceCream.visible=current<=1;
  cameraOrbit=0;cameraHeight=childEra?3.5:4.4;player.position.set(0,0,9);player.rotation.y=0;camera.position.set(0,cameraHeight,16);camera.lookAt(0,childEra ? 0.9 : 1.25,9);
  clue=makeMarker(8,-7,0x68e4d8);trophy=collected.has(current)?null:makeMarker(-8,-6,0xf5c777);exitMarker=makeMarker(0,-18,0xa6c9d8);exitMarker.visible=false;
  // A small scene-specific landmark anchors each mission and gives the district its own silhouette.
