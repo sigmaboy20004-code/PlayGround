@@ -46,7 +46,7 @@ const arcs=['THE TRAGEDY','THE YOUNG BRUCE WAYNE','THE JOURNEY BEGINS','THE BATC
 const arcIndex=i=>i<5?0:i<10?1:i<15?2:i<20?3:i<25?4:i<30?5:i<35?6:7;
 const $=s=>document.querySelector(s), canvas=$('#world');
 let scene,camera,renderer,clock,player,playerModel,clue,trophy,exitMarker,landmarks=[],rain=[],scanMode=false,interactTarget=null,dialogueQueue=[],dialogueBusy=false,gameActive=false;
-let cameraOrbit=0,draggingCamera=false,lastPointerX=0,forwardCamera=false;
+let cameraOrbit=0,draggingCamera=false,lastPointerX=0,lastPointerY=0,cameraHeight=4.4;
 let current=0, completed=new Set(), collected=new Set(), objectivesDone={clue:false,trophy:false};
 try{const saved=JSON.parse(localStorage.getItem('batmanBeginning40')||'{}');current=Math.min(39,saved.current||0);completed=new Set(saved.completed||[]);collected=new Set(saved.collected||[])}catch(e){}
 const keys={};
@@ -120,7 +120,7 @@ function makeMarker(x,z,color){const group=new THREE.Group();group.position.set(
 function prepareChapter(n,showCard=true){
  current=Math.max(0,Math.min(39,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
  if(missionGroup.parent)missionGroup.parent.remove(missionGroup);clearGroup(missionGroup);scene.add(missionGroup);
- cameraOrbit=0;player.position.set(0,0,9);player.rotation.y=0;camera.position.set(0,4.4,2);camera.lookAt(0,1.25,9);
+ cameraOrbit=0;cameraHeight=4.4;player.position.set(0,0,9);player.rotation.y=0;camera.position.set(0,4.4,2);camera.lookAt(0,1.25,9);
  clue=makeMarker(8,-7,0x68e4d8);trophy=collected.has(current)?null:makeMarker(-8,-6,0xf5c777);exitMarker=makeMarker(0,-18,0xa6c9d8);exitMarker.visible=false;
  // A small scene-specific landmark anchors each mission and gives the district its own silhouette.
  const dataMat=mat(0x263742,.65,.25);const title=chapters[current][2].split(' · ')[0];
@@ -162,41 +162,27 @@ function scan(){if(!gameActive)return;scanMode=!scanMode;scene.fog.density=scanM
 function strike(){if(!gameActive||dialogueBusy)return;playerModel.rotation.x=-.14;setTimeout(()=>{if(playerModel)playerModel.rotation.x=0},160);showToast('CAPE STRIKE');}
 function setKey(k,on){keys[k]=on;}
 function bind(){
- canvas.addEventListener('pointerdown',e=>{draggingCamera=true;lastPointerX=e.clientX;canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener('pointermove',e=>{if(!draggingCamera)return;cameraOrbit-=(e.clientX-lastPointerX)*.008;lastPointerX=e.clientX;});
+ canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;draggingCamera=true;lastPointerX=e.clientX;lastPointerY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!draggingCamera)return;cameraOrbit+=(e.clientX-lastPointerX)*.004;cameraHeight=THREE.MathUtils.clamp(cameraHeight+(e.clientY-lastPointerY)*.018,2.2,7.5);lastPointerX=e.clientX;lastPointerY=e.clientY;});
  canvas.addEventListener('pointerup',()=>{draggingCamera=false;});
  canvas.addEventListener('pointercancel',()=>{draggingCamera=false;});
  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='e')doInteract();if(k==='q')scan();if(k===' '||k==='f')strike();if(k==='enter'){if(!$('#chapter-card').classList.contains('hidden'))beginPlay();else if(dialogueBusy)nextDialogue();}}setKey(k,true);});
  window.addEventListener('keyup',e=>setKey(e.key.toLowerCase(),false));
  $('#start-button').addEventListener('click',()=>{$('#intro').classList.add('hidden');prepareChapter(current,true);});
  $('#dialogue-next').addEventListener('click',nextDialogue);$('#dialogue').addEventListener('click',e=>{if(e.target.id!=='dialogue-next')nextDialogue();});$('#chapter-card').addEventListener('click',beginPlay);
- $('#next-button').addEventListener('click',nextChapter);$('#menu-button').addEventListener('click',openMenu);$('#close-menu').addEventListener('click',()=>$('#chapter-menu').classList.add('hidden'));$('#camera-button').addEventListener('click',toggleCameraView);
+ $('#next-button').addEventListener('click',nextChapter);$('#menu-button').addEventListener('click',openMenu);$('#close-menu').addEventListener('click',()=>$('#chapter-menu').classList.add('hidden'));
  document.querySelectorAll('.mobile-controls [data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true)});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,e=>{e.preventDefault();setKey(k,false)});});
  document.querySelectorAll('.mobile-controls [data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const a=b.dataset.action;if(a==='scan')scan();if(a==='interact')doInteract();if(a==='strike')strike();}));
-}
-function toggleCameraView(){
- forwardCamera=!forwardCamera;
- cameraOrbit=0;
- draggingCamera=false;
- const button=$('#camera-button');
- button.classList.toggle('active',forwardCamera);
- button.setAttribute('aria-pressed',String(forwardCamera));
- button.setAttribute('aria-label',forwardCamera?'Switch to trailing camera':'Switch to forward camera');
- button.title=forwardCamera?'Trailing camera':'Camera where Batman is going';
- showToast(forwardCamera?'FORWARD CAMERA':'TRAILING CAMERA');
 }
 function openMenu(){const list=$('#chapter-list');list.innerHTML='';chapters.forEach((c,i)=>{const b=document.createElement('button');b.className='chapter-item'+(current===i?' active':'');b.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${c[0]}<small>${c[2].toUpperCase()}</small></span>`;b.addEventListener('click',()=>{$('#chapter-menu').classList.add('hidden');$('#intro').classList.add('hidden');$('#chapter-complete').classList.add('hidden');prepareChapter(i,true);gameActive=false;});list.appendChild(b);});$('#chapter-menu').classList.remove('hidden');}
 function getNearest(){const p=player.position;let nearest=null,dist=2.25;for(const [id,obj] of [['clue',clue],['trophy',trophy],['exit',exitMarker]]){if(!obj||!obj.visible)continue;const d=p.distanceTo(obj.position);if(d<dist){dist=d;nearest=id;}}return nearest;}
 function animate(){requestAnimationFrame(animate);if(!scene||!renderer)return;const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
  if(gameActive&&!dialogueBusy){let x=0,z=0;if(keys.w||keys.arrowup)z-=1;if(keys.s||keys.arrowdown)z+=1;if(keys.a||keys.arrowleft)x-=1;if(keys.d||keys.arrowright)x+=1;const len=Math.hypot(x,z)||1;x/=len;z/=len;const speed=(keys.shift?8:4.7);if(x||z){const dx=x,zv=z;player.position.x+=dx*speed*dt;player.position.z+=zv*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);player.rotation.y=Math.atan2(dx,zv);playerModel.position.y=Math.sin(t*12)*.035;}}
- const yaw=player.rotation.y,cameraYaw=yaw+cameraOrbit+(forwardCamera?Math.PI:0);
- // Trailing view is behind Batman. Forward view is in front, looking back toward his direction of travel.
- // Pointer-drag orbiting is preserved while the view toggle is off.
- const desired=new THREE.Vector3(player.position.x-Math.sin(cameraYaw)*7,player.position.y+4.4,player.position.z-Math.cos(cameraYaw)*7);
- const backDir=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
- const cameraOffset=new THREE.Vector3().subVectors(camera.position,player.position);
- if(cameraOffset.dot(backDir)<0)camera.position.copy(desired);
- else camera.position.lerp(desired,1-Math.pow(.001,dt));
+ const yaw=player.rotation.y,cameraYaw=yaw+cameraOrbit;
+ // Thumb or mouse dragging smoothly orbits around Batman and adjusts camera height.
+
+ const desired=new THREE.Vector3(player.position.x-Math.sin(cameraYaw)*7,player.position.y+cameraHeight,player.position.z-Math.cos(cameraYaw)*7);
+ camera.position.lerp(desired,1-Math.pow(.001,dt));
  camera.lookAt(player.position.x,player.position.y+1.25,player.position.z);
  for(const obj of [clue,trophy,exitMarker])if(obj&&obj.visible){obj.rotation.y+=dt*.7;obj.position.y=Math.sin(t*2.2)*.1;const beam=obj.children[1];if(beam)beam.material.opacity=.12+Math.sin(t*3)*.07;}
  interactTarget=getNearest();$('#interact-hint').classList.toggle('show',!!interactTarget&&gameActive&&!dialogueBusy);if(interactTarget){const label=interactTarget==='clue'?'[ E ] INVESTIGATE':interactTarget==='trophy'?'[ E ] COLLECT TROPHY':'[ E ] EXTRACT';$('#interact-hint').textContent=label;}
