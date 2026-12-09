@@ -137,7 +137,37 @@ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMa
 const missionGroup=new THREE.Group();scene?.add(missionGroup);
 function clearGroup(g){while(g.children.length){const o=g.children.pop();o.parent=null;if(o.geometry)o.geometry.dispose();}}
 function makeMarker(x,z,color){const group=new THREE.Group();group.position.set(x,0,z);missionGroup.add(group);const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.045,8,32),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;ring.position.y=.12;group.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.025,.35,2.4,14,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.18,side:THREE.DoubleSide}));beam.position.y=1.3;group.add(beam);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.25,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2,metalness:.3,roughness:.2}));orb.position.y=1.15;group.add(orb);const light=new THREE.PointLight(color,2.4,5);light.position.y=1;group.add(light);return group;}
-function isIndoorScene(location){return /East Wing|Library|Conservatory|Underground|Batcave|Workshop|Armory|Suit Gallery|Cavern|Theatre|Theater|Cinema|Iceberg Lounge|Municipal Archives|Courthouse|Museum District|Abandoned Foundry|Study/.test(location);}
+function isIndoorScene(location){return /East Wing|Library|Conservatory|Underground|Batcave|Workshop|Armory|Suit Gallery|Cavern|Iceberg Lounge|Municipal Archives|Courthouse|Museum District|Abandoned Foundry|Study/.test(location);}
+function buildTheatre(parent){
+ const stone=mat(0x493a3a,.82),trim=mat(0xc29a56,.48,.28),glass=mat(0x172b37,.24,.35,.5),glow=new THREE.MeshBasicMaterial({color:0xffbd62});
+ box(parent,0,4.2,-25,18,8.4,2.2,stone);
+ box(parent,0,8.55,-25,19,.35,2.6,trim);
+ box(parent,0,6.35,-23.82,11,1.35,.2,mat(0x251d25,.5));
+ const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;const ctx=signCanvas.getContext('2d');
+ ctx.fillStyle='#241921';ctx.fillRect(0,0,1024,256);ctx.strokeStyle='#e6bb73';ctx.lineWidth=12;ctx.strokeRect(12,12,1000,232);
+ ctx.textAlign='center';ctx.fillStyle='#ffe0a2';ctx.font='bold 112px Georgia';ctx.fillText('MONARCH',512,133);ctx.fillStyle='#fff0cc';ctx.font='bold 42px Arial';ctx.fillText('PICTURE PALACE',512,202);
+ const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(10.5,1.15),new THREE.MeshBasicMaterial({map:signTexture}));sign.position.set(0,6.35,-23.68);parent.add(sign);
+ box(parent,0,5.25,-23.65,12,.18,.42,trim);
+ for(let x=-5.4;x<=5.4;x+=1.2){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),glow);bulb.position.set(x,5.23,-23.38);parent.add(bulb);}
+ for(const x of [-7,7]){box(parent,x,4.2,-23.72,1.7,5.7,.3,trim);box(parent,x,4.2,-23.52,1.15,4.9,.12,glass);box(parent,x,7.35,-23.45,2.2,.22,.48,trim);}
+ for(const x of [-2.25,2.25]){box(parent,x,2.05,-23.75,2.15,3.8,.22,mat(0x18202b,.72));box(parent,x,2.05,-23.58,1.78,3.4,.1,mat(x<0?0x761f35:0x15516a,.5,.1,.7));}
+ // Bright film posters and a ticket booth make the facade read clearly as a cinema.
+ for(const [x,accent,label] of [[-5.2,'#d6493e','TONIGHT'],[5.2,'#377b9c','COMING SOON']]){
+  const posterCanvas=document.createElement('canvas');posterCanvas.width=256;posterCanvas.height=384;const pctx=posterCanvas.getContext('2d');
+  const gradient=pctx.createLinearGradient(0,0,0,384);gradient.addColorStop(0,accent);gradient.addColorStop(1,'#111923');pctx.fillStyle=gradient;pctx.fillRect(0,0,256,384);
+  pctx.fillStyle='#f7d991';pctx.beginPath();pctx.arc(128,142,66,0,Math.PI*2);pctx.fill();pctx.fillStyle='#18202a';pctx.beginPath();pctx.moveTo(60,270);pctx.lineTo(128,145);pctx.lineTo(196,270);pctx.fill();
+  pctx.fillStyle='#fff0ce';pctx.textAlign='center';pctx.font='bold 30px Georgia';pctx.fillText('THE',128,315);pctx.font='bold 24px Georgia';pctx.fillText(label,128,350);
+  const posterTexture=new THREE.CanvasTexture(posterCanvas);posterTexture.colorSpace=THREE.SRGBColorSpace;
+  const poster=new THREE.Mesh(new THREE.PlaneGeometry(1.35,2.05),new THREE.MeshBasicMaterial({map:posterTexture}));poster.position.set(x,3.1,-23.48);parent.add(poster);
+  const frame=box(parent,x,3.1,-23.56,1.5,2.2,.09,trim);frame.position.z=-23.57;
+ }
+ box(parent,0,1.5,-23.72,2.4,3,.35,mat(0x181720,.54));
+ box(parent,-4.45,1.75,-23.62,1.55,1.6,.24,mat(0x20272c,.45));box(parent,-4.45,2,-23.47,1.12,.62,.06,glass);
+ box(parent,-4.45,2.65,-23.44,1.8,.13,.36,trim);
+ for(const x of [-1.25,1.25]){const column=box(parent,x,3.1,-23.35,.28,5.8,.35,trim);column.castShadow=true;}
+ const canopy=box(parent,0,4.55,-22.95,13,.28,1.4,mat(0x8c2635,.52,.1));canopy.castShadow=true;
+}
 function prepareChapter(n,showCard=true){
  current=Math.max(0,Math.min(39,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
  if(missionGroup.parent)missionGroup.parent.remove(missionGroup);clearGroup(missionGroup);scene.add(missionGroup);
@@ -149,7 +179,7 @@ function prepareChapter(n,showCard=true){
   scene.background=new THREE.Color(outdoor?0x09131f:0x070d14);scene.fog=new THREE.FogExp2(outdoor?0x09131f:0x070d14,outdoor?.012:.008);
   const dataMat=mat(0x263742,.65,.25);const title=chapters[current][2].split(' · ')[0];
   if(outdoor){for(const x of [-10,10]){const trunk=box(missionGroup,x,1.35,-25,.25,2.7,.25,mat(0x3b3028,.95));trunk.castShadow=true;const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),mat(0x1d3229,.9));crown.position.set(x,3,-25);crown.castShadow=true;missionGroup.add(crown);}box(missionGroup,-12,.7,-16,1.8,.18,.55,mat(0x40515a,.7));box(missionGroup,12,.7,-16,1.8,.18,.55,mat(0x40515a,.7));}
- if(/Theatre|Theater|Monarch|Cinema|Amusement/.test(title)){for(let i=-2;i<=2;i++){const col=box(missionGroup,i*2.7,2.6,-22,.55,5.2,.55,dataMat);col.castShadow=true;}box(missionGroup,0,5.3,-22,13,.4,1,dataMat);}
+ if(/Theatre|Theater|Monarch|Cinema|Amusement/.test(sceneLocation))buildTheatre(missionGroup);
  else if(/Manor|Wayne/.test(title)){box(missionGroup,0,3,-23,10,6,9,dataMat);for(let x of [-3,3]){const win=box(missionGroup,x,3,-18.42,1.3,1.9,.05,mat(0x8bcbd0,.3,.2,.3));}const roof=box(missionGroup,0,6.6,-23,12,.5,10,mat(0x18232c));}
  else if(/Cemetery|Grave/.test(title)){for(let x=-5;x<=5;x+=2.5){box(missionGroup,x,.5,-22,.8,1,.4,mat(0x737c7c,.9));box(missionGroup,x,.98,-22,.4,.12,.42,mat(0x737c7c,.9));}}
  else if(/Cave|Mountain/.test(title)){for(let i=0;i<8;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.2+Math.random()*1.8,0),mat(0x293841,.92));rock.position.set(-7+i*2,Math.random()*2,-22-Math.random()*3);missionGroup.add(rock);}}
