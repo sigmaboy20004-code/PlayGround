@@ -93,6 +93,11 @@ function buildPlayer(){
  const suit=mat(0x101822,.48,.25), capeMat=new THREE.MeshStandardMaterial({color:0x080d15,roughness:.7,side:THREE.DoubleSide}), skin=mat(0x9c765f);
  const torso= new THREE.Mesh(new THREE.CapsuleGeometry(.43,.88,5,8),suit);torso.position.y=1.22;torso.castShadow=true;playerModel.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,14),skin);head.position.y=2.12;head.castShadow=true;playerModel.add(head);
+ // Batman cowl: a dark face shell with exposed, white eye slits.
+ const mask=new THREE.Mesh(new THREE.SphereGeometry(.32,16,14,0,Math.PI*2,0,Math.PI*.63),suit);mask.position.set(0,2.13,.015);mask.scale.set(1.02,1.05,.92);mask.castShadow=true;playerModel.add(mask);
+ const jaw=new THREE.Mesh(new THREE.BoxGeometry(.39,.18,.28),skin);jaw.position.set(0,1.91,.2);playerModel.add(jaw);
+ const eyeMat=new THREE.MeshBasicMaterial({color:0xeafcff});
+ for(const x of [-.105,.105]){const eye=new THREE.Mesh(new THREE.BoxGeometry(.12,.045,.018),eyeMat);eye.position.set(x,2.19,.285);eye.rotation.z=x<0?.12:-.12;playerModel.add(eye);}
  const cowl=new THREE.Mesh(new THREE.ConeGeometry(.14,.48,5),suit);cowl.position.set(-.19,2.48,0);cowl.rotation.z=-.12;playerModel.add(cowl);const cowl2=cowl.clone();cowl2.position.x=.19;playerModel.add(cowl2);
  const cape=new THREE.Mesh(new THREE.ConeGeometry(.76,1.75,8,1,true),capeMat);cape.position.set(0,1.05,.34);cape.rotation.x=Math.PI;cape.scale.set(1,.92,.6);cape.castShadow=true;playerModel.add(cape);
  for(const x of [-.24,.24]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.7,4,6),suit);leg.position.set(x,.35,0);leg.castShadow=true;playerModel.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.65,4,6),suit);arm.position.set(x*2,1.35,0);arm.rotation.z=x<0?.12:-.12;playerModel.add(arm);}
