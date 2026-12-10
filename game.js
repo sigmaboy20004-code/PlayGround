@@ -109,7 +109,13 @@ function buildPlayer(){
  }
  const nose=new THREE.Mesh(new THREE.ConeGeometry(.055,.14,5),suit);nose.position.set(0,.01,.36);nose.rotation.x=Math.PI/2;nose.castShadow=true;headGroup.add(nose);
  const cowl=new THREE.Mesh(new THREE.ConeGeometry(.14,.48,5),suit);cowl.position.set(-.19,.36,0);cowl.rotation.z=-.12;headGroup.add(cowl);const cowl2=cowl.clone();cowl2.position.x=.19;headGroup.add(cowl2);
- const cape=new THREE.Mesh(new THREE.ConeGeometry(.76,1.75,8,1,true),capeMat);cape.position.set(0,1.05,.34);cape.rotation.x=Math.PI;cape.scale.set(1,.92,.6);cape.castShadow=true;playerModel.add(cape);
+ // Cape hangs from the back (local -Z), clear of the face and chest.
+ const cape=new THREE.Mesh(new THREE.ConeGeometry(.76,1.75,10,2,true),capeMat);
+ cape.position.set(0,1.05,-.42);
+ cape.rotation.x=Math.PI;
+ cape.scale.set(1.12,.92,.52);
+ cape.castShadow=true;
+ playerModel.add(cape);
  for(const x of [-.24,.24]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.7,4,6),suit);leg.position.set(x,.35,0);leg.castShadow=true;playerModel.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.65,4,6),suit);arm.position.set(x*2,1.35,0);arm.rotation.z=x<0?.12:-.12;playerModel.add(arm);}
  // Child Bruce is about eight years old in the opening chapters; keep him distinct from Batman.
  childModel=new THREE.Group();player.add(childModel);
