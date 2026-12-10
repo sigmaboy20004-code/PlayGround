@@ -45,10 +45,10 @@ const chapters = [
 const arcs=['THE TRAGEDY','THE YOUNG BRUCE WAYNE','THE JOURNEY BEGINS','THE BATCAVE','THE DARK KNIGHT RISES','GOTHAM’S ENEMIES','THE DYNAMIC DUO','THE FINAL THREAT'];
 const arcIndex=i=>i<5?0:i<10?1:i<15?2:i<20?3:i<25?4:i<30?5:i<35?6:7;
 const $=s=>document.querySelector(s), canvas=$('#world');
-let scene,camera,renderer,clock,player,playerModel,childModel,parents=[],parkedCars=[],pedestrians=[],clue,trophy,exitMarker,landmarks=[],rain=[],scanMode=false,interactTarget=null,dialogueQueue=[],dialogueBusy=false,gameActive=false;
+let scene,camera,renderer,clock,player,playerModel,childModel,parents=[],parkedCars=[],pedestrians=[],clue,trophy,exitMarker,landmarks=[],rain=[],cityGroup,groundPlane,scanMode=false,interactTarget=null,dialogueQueue=[],dialogueBusy=false,gameActive=false;
 let cameraOrbit=0,draggingCamera=false,lastPointerX=0,lastPointerY=0,cameraHeight=4.4;
 let current=0, completed=new Set(), collected=new Set(), objectivesDone={clue:false,trophy:false};
-try{const saved=JSON.parse(localStorage.getItem('batmanBeginning40')||'{}');current=Math.min(39,saved.current||0);completed=new Set(saved.completed||[]);collected=new Set(saved.collected||[])}catch(e){}
+try{const saved=JSON.parse(localStorage.getItem('batmanBeginning40')||'{}');current=Math.min(chapters.length-1,Math.max(0,saved.current||0));completed=new Set(saved.completed||[]);collected=new Set(saved.collected||[])}catch(e){}
 const keys={};
 function save(){localStorage.setItem('batmanBeginning40',JSON.stringify({current,completed:[...completed],collected:[...collected]}))}
 function mat(color,rough=.8,metal=0,emissive=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,emissive:color,emissiveIntensity:emissive})}
@@ -59,35 +59,36 @@ function setup(){
  camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,240);
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
  scene.add(new THREE.HemisphereLight(0x9abed1,0x151622,2.0));const moon=new THREE.DirectionalLight(0xc0e1ec,2.3);moon.position.set(-20,36,16);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(240,240),mat(0x111921,.43,.28));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ groundPlane=new THREE.Mesh(new THREE.PlaneGeometry(240,240),mat(0x111921,.43,.28));groundPlane.rotation.x=-Math.PI/2;groundPlane.receiveShadow=true;scene.add(groundPlane);
  buildCity();buildPlayer();buildRain();
  player.position.set(0,0,9);camera.position.set(0,5,17);clock=new THREE.Clock();window.addEventListener('resize',resize);animate();
 }
 function buildCity(){
- const road=mat(0x111821,.48,.18), sidewalk=mat(0x29323a,.8), buildingMats=[0x202c38,0x26323b,0x1b2832,0x2a3036,0x202a34].map(c=>mat(c,.75,.12));
- box(scene,0,-.17,0,240,.3,240,road);
+ cityGroup=new THREE.Group();scene.add(cityGroup);
+  const road=mat(0x111821,.48,.18), sidewalk=mat(0x29323a,.8), buildingMats=[0x202c38,0x26323b,0x1b2832,0x2a3036,0x202a34].map(c=>mat(c,.75,.12));
+ box(cityGroup,0,-.17,0,240,.3,240,road);
  // Four avenues, curbs and reflective lane marks
- for(const axis of ['x','z'])for(const n of [-18,18]){let curb=box(scene,axis==='x'?0:.1,.005,axis==='x'?n:.1,axis==='x'?240:11,.04,axis==='x'?11:240,sidewalk);}
+ for(const axis of ['x','z'])for(const n of [-18,18]){let curb=box(cityGroup,axis==='x'?0:.1,.005,axis==='x'?n:.1,axis==='x'?240:11,.04,axis==='x'?11:240,sidewalk);}
  const lineMat=new THREE.MeshBasicMaterial({color:0x647780,transparent:true,opacity:.35});
- for(let x=-110;x<110;x+=7)for(let z of [-18,18])box(scene,x,.012,z,3,.015,.1,lineMat);
+ for(let x=-110;x<110;x+=7)for(let z of [-18,18])box(cityGroup,x,.012,z,3,.015,.1,lineMat);
  // Tower blocks on a loose city grid, leaving wide streets around the player.
  for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
   if(Math.abs(gx)<=1&&Math.abs(gz)<=1)continue;
   const cx=gx*26+(Math.random()-.5)*3,cz=gz*26+(Math.random()-.5)*3,w=12+Math.random()*7,d=12+Math.random()*7,h=12+Math.random()*42;
-  const b=box(scene,cx,h/2-.2,cz,w,h,d,buildingMats[Math.floor(Math.random()*buildingMats.length)]);b.castShadow=true;b.receiveShadow=true;
-  const roof=box(scene,cx,h+.0,cz,w+.2,.22,d+.2,mat(0x33404a));
+  const b=box(cityGroup,cx,h/2-.2,cz,w,h,d,buildingMats[Math.floor(Math.random()*buildingMats.length)]);b.castShadow=true;b.receiveShadow=true;
+  const roof=box(cityGroup,cx,h+.0,cz,w+.2,.22,d+.2,mat(0x33404a));
   // lit windows on both street-facing sides
   const windowMat=new THREE.MeshBasicMaterial({color:0xffd18a,transparent:true,opacity:.68});
-  for(let yy=3;yy<h-2;yy+=3.8){for(let xx=-w/2+1.6;xx<w/2-1;xx+=3.2){if(Math.random()<.58)continue;const win=box(scene,cx+xx,yy,cz+d/2+.015,1.05,1.45,.04,windowMat);win.material=windowMat; if(Math.random()<.35)win.visible=false;}}
+  for(let yy=3;yy<h-2;yy+=3.8){for(let xx=-w/2+1.6;xx<w/2-1;xx+=3.2){if(Math.random()<.58)continue;const win=box(cityGroup,cx+xx,yy,cz+d/2+.015,1.05,1.45,.04,windowMat);win.material=windowMat; if(Math.random()<.35)win.visible=false;}}
   // Rooftop antenna
-  if(Math.random()<.68){const mast=box(scene,cx,h+1.1,cz,.12,2.2,.12,mat(0x56636a,.35,.55));sphere(scene,cx,h+2.35,cz,.18,mat(0x77d8d1,.25,.1,.7));}
+  if(Math.random()<.68){const mast=box(cityGroup,cx,h+1.1,cz,.12,2.2,.12,mat(0x56636a,.35,.55));sphere(cityGroup,cx,h+2.35,cz,.18,mat(0x77d8d1,.25,.1,.7));}
  }
  // Distinct Gotham landmark tower
- const tower=mat(0x263541,.65,.25);box(scene,-3,19,-34,18,38,16,tower).castShadow=true;
- box(scene,-3,39,-34,22,1,20,mat(0x36434b));
- for(let k=0;k<4;k++){const led=box(scene,-11+k*5,13,-25.9,.45,23,.08,mat(0x67dcd6,.2,.1,.7));}
+ // The skyline is deliberately varied; no single tower anchors every chapter.
+
+
  // Street lamps with glowing heads
- for(let x=-46;x<=46;x+=23)for(let z of [-24,24]){const pole=box(scene,x,3,z,.14,6,.14,mat(0x4c5961,.5,.5));box(scene,x,6,z,.9,.13,.5,mat(0x52636c,.45,.4));const glow=new THREE.PointLight(0x9acdd0,11,13,2);glow.position.set(x,5.7,z);scene.add(glow);}
+ for(let x=-46;x<=46;x+=23)for(let z of [-24,24]){const pole=box(cityGroup,x,3,z,.14,6,.14,mat(0x4c5961,.5,.5));box(cityGroup,x,6,z,.9,.13,.5,mat(0x52636c,.45,.4));const glow=new THREE.PointLight(0x9acdd0,11,13,2);glow.position.set(x,5.7,z);cityGroup.add(glow);}
 }
 function buildPlayer(){
  player=new THREE.Group();scene.add(player);playerModel=new THREE.Group();player.add(playerModel);
@@ -228,6 +229,46 @@ function buildPedestrians(parent){
   pedestrians.push({group,legs,arms,baseX:px,speed:.42+.08*(i%3),phase:i*.9});
  });
 }
+function buildBatcave(parent,location){
+  const rock=mat(0x202a30,.96),stone=mat(0x34434a,.88),dark=mat(0x101a20,.72,.2),metal=mat(0x53636a,.42,.65),cyan=mat(0x38c6d0,.25,.25,1.15),warm=mat(0xe4a64d,.35,.15,.65);
+  const roof=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),rock);roof.position.set(0,8,-2);roof.scale.set(23,5.5,31);parent.add(roof);
+  // Jagged cavern walls and hanging stalactites establish a deep underground space.
+  for(let i=0;i<26;i++){const a=i/26*Math.PI*2,x=Math.cos(a)*20,z=Math.sin(a)*24-2;const boulder=new THREE.Mesh(new THREE.DodecahedronGeometry(2+Math.random()*2,1),i%3?rock:stone);boulder.position.set(x,2+Math.random()*2,z);boulder.scale.y=1.15;boulder.castShadow=true;parent.add(boulder);if(i%2===0){const spike=new THREE.Mesh(new THREE.ConeGeometry(.45+Math.random()*.55,2+Math.random()*2,7),rock);spike.position.set(x*.78,6.1,z*.78);spike.rotation.z=Math.PI;parent.add(spike);}}
+  // A monumental natural arch frames the cave mouth rather than a city facade.
+  for(const x of [-7,7]){const pillar=box(parent,x,4,-24,2.1,8,2.4,stone);pillar.rotation.z=x<0?-.12:.12;}
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(6.6,.9,8,24,Math.PI),stone);arch.position.set(0,4,-24);arch.rotation.z=Math.PI;parent.add(arch);
+  const dais=box(parent,0,.2,-1,10,.4,7,dark);dais.castShadow=true;
+  for(const x of [-4,4]){const light=new THREE.PointLight(0x3bc8d4,34,19,2);light.position.set(x,4,0);parent.add(light);}
+  // Reflective underground pools and a narrow waterfall give the chamber depth.
+  const water=new THREE.Mesh(new THREE.CircleGeometry(5,32),new THREE.MeshStandardMaterial({color:0x12363e,roughness:.18,metalness:.5,emissive:0x06252c,emissiveIntensity:.8}));water.rotation.x=-Math.PI/2;water.position.set(-12,.025,-8);parent.add(water);
+  box(parent,-19,4,-17,.16,7,.35,mat(0x398b95,.22,.35,.45));
+  if(/Workshop|Armory/.test(location)){
+    box(parent,-8,1.15,4,7,.32,2,dark);for(let x=-10.7;x<=-5.3;x+=1.8){box(parent,x,.55,4,.16,1.1,.16,metal);box(parent,x,1.65,4,.16,.75,.16,metal);}
+    for(let x=8;x<=12;x+=2){box(parent,x,2,-10,1.2,4,.6,dark);for(let y=.8;y<3.6;y+=1.15)box(parent,x,y,-9.65,1.05,.08,.08,metal);}
+    for(let i=0;i<3;i++){const monitor=box(parent,-8+i*2.5,2.4,2,.95,.72,.08,mat(0x14313b,.25,.25,.8));monitor.rotation.y=.18;}
+    for(let x of [-11,11]){const lamp=new THREE.PointLight(0xffa64f,12,10,2);lamp.position.set(x,3,3);parent.add(lamp);}
+  }
+  if(/Suit Gallery/.test(location)){
+    for(let x of [-8,0,8]){const plinth=box(parent,x,.55,-7,2.5,1.1,2.5,dark);const suit=new THREE.Group();suit.position.set(x,1.1,-7);parent.add(suit);box(suit,0,1.25,0,.9,1.35,.42,mat(0x121820,.48,.35));sphere(suit,0,2.15,0,.34,mat(0x121820,.42,.4));for(let side of [-1,1]){box(suit,side*.57,1.18,0,.24,.9,.28,mat(0x121820,.48,.35));box(suit,side*.22,.35,0,.27,.85,.3,mat(0x121820,.48,.35));}const spot=new THREE.SpotLight(0x7bdce0,26,13,.42,.5,1.4);spot.position.set(x,7,-4);spot.target.position.set(x,1.5,-7);parent.add(spot,spot.target);}
+  }
+  if(/Underground/.test(location)){for(let i=0;i<5;i++){const crystal=new THREE.Mesh(new THREE.ConeGeometry(.55,2.2,6),cyan);crystal.position.set(-5+i*2.5,.9,-11-Math.sin(i)*2);parent.add(crystal);}}
+}
+function buildDistinctLocation(parent,location){
+  const wall=mat(0x35404a,.88),brick=mat(0x3b3030,.93),trim=mat(0x66747a,.62,.35),glow=mat(0x46c9d1,.3,.2,.9);
+  if(/Cemetery|Grave/.test(location)){for(let x=-8;x<=8;x+=3.2){const g=box(parent,x,.65,-22,.9,1.3,.28,mat(0x788184,.9));box(parent,x,.7,-22,.08,1.4,.34,mat(0x343b40));box(parent,x,.8,-22,.3,.08,.35,mat(0x343b40));}return;}
+  if(/Docks|Riverside|Waterfront/.test(location)){for(let x=-10;x<=10;x+=4){box(parent,x,.55,-22,3.3,1.1,3.6,mat(x%2?0x5c4336:0x40525c,.9));box(parent,x,1.15,-22,3.5,.12,3.8,trim);}for(let x of [-12,12])box(parent,x,.6,-22,.25,1.2,.25,trim);return;}
+  if(/Mountain|Pass/.test(location)){for(let i=0;i<12;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2+Math.random()*3,0),i%2?wall:mat(0x293d3b,.95));rock.position.set(-17+i*3.1,Math.random()*1.4,-22-Math.random()*5);rock.castShadow=true;parent.add(rock);}for(let x of [-13,13]){const trunk=box(parent,x,2,-17,.28,4,.28,mat(0x49372b));const pine=new THREE.Mesh(new THREE.ConeGeometry(2,5,7),mat(0x20382c));pine.position.set(x,5,-17);parent.add(pine);}return;}
+  if(/Dojo|Courtyard/.test(location)){box(parent,0,3,-23,18,6,.8,brick);for(let x of [-8,8]){box(parent,x,2,-21,.6,4,.6,trim);box(parent,x,4.2,-21,4,.3,1.2,mat(0x28272a));}for(let x=-6;x<=6;x+=3)box(parent,x,1,-22,1.2,2,.08,mat(0x17232b,.4,.1,.4));return;}
+  if(/Wayne Manor|Manor · Grounds|East Wing|Study/.test(location)){box(parent,0,3,-25,16,6,9,mat(0x33343a,.8));for(let x of [-5,0,5])box(parent,x,3,-20.4,1.4,2.2,.08,mat(0x8bcbd0,.3,.2,.3));for(let x of [-6,6]){const wing=box(parent,x,2.3,-25,4,4.6,8,wall);box(parent,x,4.8,-25,4.4,.35,8.4,mat(0x20252d));}box(parent,0,6.2,-25,17,.4,10,mat(0x20252d));return;}
+  if(/Rooftop|Heights|Cathedral/.test(location)){for(let x of [-12,12])box(parent,x,1,-20,.5,2,.5,trim);for(let x=-11;x<=11;x+=2)box(parent,x,.25,-20,1.8,.5,.5,wall);box(parent,-8,1.2,-13,3,2.4,2,wall);const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,2.6,12),trim);tank.position.set(8,1.3,-15);parent.add(tank);return;}
+  if(/Crime Alley|Narrows|Crime Scene|East End|Grand Avenue/.test(location)){for(let x of [-13,13]){box(parent,x,5,-19,2,10,26,brick);for(let y=1;y<9;y+=2)for(let w=-1;w<=1;w+=1.2)box(parent,x<0?x+1.02:x-1.02,y,-22+w, .08,1,.65,mat(0xffc56e,.3,.1,.35));}for(let x of [-8,8]){box(parent,x,2,-18,2,1.2,1.2,mat(0x253139));box(parent,x,4,-22,.3,4,.3,trim);}return;}
+  if(/Library|Archives/.test(location)){for(let x of [-8,-4,0,4,8]){box(parent,x,2.2,-22,2.4,4.4,.35,wall);for(let y=.8;y<4;y+=.85)box(parent,x,y,-21.75,2.1,.08,.08,trim);}return;}
+  if(/Power Station|Foundry/.test(location)){for(let x of [-8,-4,0,4,8]){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,7,10),trim);pipe.position.set(x,3.5,-22);parent.add(pipe);box(parent,x,1,-22,1.8,.25,1.8,darkMetal());}const glowBar=box(parent,0,4,-20,13,.2,.2,glow);return;}
+  if(/Iceberg Lounge|Museum|Courthouse/.test(location)){const color=/Lounge/.test(location)?0x6a344b:/Museum/.test(location)?0x9a8457:0x6b7378;for(let x of [-8,-4,0,4,8]){const c=box(parent,x,3,-23,1.1,6,1.1,mat(color,.55,.25));c.castShadow=true;}box(parent,0,6.2,-23,19,.35,2,trim);return;}
+  // Alley, park and neighborhood scenes get street furniture—not a generic gateway.
+  for(let x of [-11,11]){box(parent,x,3,-22,1.3,6,1.3,brick);box(parent,x,6.2,-22,2,.3,2,trim);}box(parent,-7,.6,-15,2.8,1.2,1.1,wall);box(parent,8,.8,-18,1.4,1.6,1.2,trim);
+}
+function darkMetal(){return mat(0x18232a,.65,.5);}
 function showBlackThen(cb,hold=520){
  const fade=$('#screen-fade');
  if(!fade){cb();return;}
@@ -247,29 +288,37 @@ function enterChapter(n){
  });
 }
 function prepareChapter(n,showCard=true){
- current=Math.max(0,Math.min(39,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
+ current=Math.max(0,Math.min(chapters.length-1,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
  if(missionGroup.parent)missionGroup.parent.remove(missionGroup);clearGroup(missionGroup);scene.add(missionGroup);parkedCars=[];pedestrians=[];
  const childEra=current<5;playerModel.visible=!childEra;childModel.visible=childEra;parents.forEach(parent=>parent.group.visible=current===0);childModel.userData.iceCream.visible=current<=1;
- cameraOrbit=0;cameraHeight=childEra?3.5:4.4;player.position.set(0,0,9);player.rotation.y=current===0?Math.PI:0;camera.position.set(0,cameraHeight,16);camera.lookAt(0,childEra ? 0.9 : 1.25,9);
+ const sceneLocation=chapters[current][2];const batcave=/(Batcave|Underground|Cavern)/.test(sceneLocation);
+  let spawn=[0,0,9],cameraOffset=[0,4.4,16];
+  if(batcave){spawn=[0,0,10];cameraOffset=[0,5.2,17];}
+  else if(/Cemetery|Wayne Manor|East Wing|Study|Conservatory/.test(sceneLocation)){spawn=[-3,0,11];cameraOffset=[-3,4.2,18];}
+  else if(/Docks|Riverside|Waterfront|Power Station|Foundry/.test(sceneLocation)){spawn=[0,0,12];cameraOffset=[0,4.8,19];}
+  else if(/Rooftop|Cathedral|Heights|Gardens|Training/.test(sceneLocation)){spawn=[0,0,7];cameraOffset=[0,5.5,14];}
+  else if(/Mountain|Pass|Dojo|Old Quarter/.test(sceneLocation)){spawn=[3,0,10];cameraOffset=[3,4.7,17];}
+  else if(/Crime Alley|Narrows|East End|Grand Avenue|Amusement|Museum|Courthouse|Iceberg|Archives/.test(sceneLocation)){spawn=[-2,0,10];cameraOffset=[-2,4.5,17];}
+  cameraOrbit=0;cameraHeight=cameraOffset[1];player.position.set(spawn[0],spawn[1],spawn[2]);player.rotation.y=current===0?Math.PI:0;camera.position.set(cameraOffset[0],cameraOffset[1],cameraOffset[2]);camera.lookAt(player.position.x,childEra?0.9:1.25,player.position.z);
  clue=makeMarker(8,-7,0x68e4d8);trophy=collected.has(current)?null:makeMarker(-8,-6,0xf5c777);exitMarker=makeMarker(0,-18,0xa6c9d8);exitMarker.visible=false;
  // A small scene-specific landmark anchors each mission and gives the district its own silhouette.
-  const sceneLocation=chapters[current][2];const outdoor=!isIndoorScene(sceneLocation);
+  const outdoor=!isIndoorScene(sceneLocation);
   scene.background=new THREE.Color(outdoor?0x09131f:0x070d14);scene.fog=new THREE.FogExp2(outdoor?0x09131f:0x070d14,outdoor?.012:.008);
-  const dataMat=mat(0x263742,.65,.25);const title=chapters[current][2].split(' · ')[0];
   if(outdoor){for(const x of [-10,10]){const trunk=box(missionGroup,x,1.35,-25,.25,2.7,.25,mat(0x3b3028,.95));trunk.castShadow=true;const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),mat(0x1d3229,.9));crown.position.set(x,3,-25);crown.castShadow=true;missionGroup.add(crown);}box(missionGroup,-12,.7,-16,1.8,.18,.55,mat(0x40515a,.7));box(missionGroup,12,.7,-16,1.8,.18,.55,mat(0x40515a,.7));}
  if(outdoor)buildParkedCars(missionGroup);
  if(/Theatre|Theater|Monarch|Cinema|Amusement/.test(sceneLocation))buildPedestrians(missionGroup);
- if(/Theatre|Theater|Monarch|Cinema|Amusement/.test(sceneLocation))buildTheatre(missionGroup);
- else if(/Manor|Wayne/.test(title)){box(missionGroup,0,3,-23,10,6,9,dataMat);for(let x of [-3,3]){const win=box(missionGroup,x,3,-18.42,1.3,1.9,.05,mat(0x8bcbd0,.3,.2,.3));}const roof=box(missionGroup,0,6.6,-23,12,.5,10,mat(0x18232c));}
- else if(/Cemetery|Grave/.test(title)){for(let x=-5;x<=5;x+=2.5){box(missionGroup,x,.5,-22,.8,1,.4,mat(0x737c7c,.9));box(missionGroup,x,.98,-22,.4,.12,.42,mat(0x737c7c,.9));}}
- else if(/Cave|Mountain/.test(title)){for(let i=0;i<8;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.2+Math.random()*1.8,0),mat(0x293841,.92));rock.position.set(-7+i*2,Math.random()*2,-22-Math.random()*3);missionGroup.add(rock);}}
- else if(/Docks|Riverside|Waterfront/.test(title)){for(let x=-7;x<=7;x+=3.5){box(missionGroup,x,1.5,-22,2.4,3,2.5,mat(0x5c4336,.9));box(missionGroup,x,3.2,-22,2.5,.25,2.6,mat(0x7d6044,.8));}}
- else {for(let x of [-5,5]){const pillar=box(missionGroup,x,2,-22,.7,4,.7,dataMat);pillar.castShadow=true;}box(missionGroup,0,4,-22,11,.5,.7,dataMat);}
+ if(batcave){
+  buildBatcave(missionGroup,sceneLocation);
+ }else if(/Theatre|Theater|Monarch|Cinema|Amusement/.test(sceneLocation)){
+  buildTheatre(missionGroup);
+ }else{
+  buildDistinctLocation(missionGroup,sceneLocation);
+ }
  $('#chapter-label').innerHTML=`CHAPTER ${String(current+1).padStart(2,'0')} <i>·</i> ${data[0].toUpperCase()}`;
  $('#arc-label').textContent=`ARC ${arcIndex(current)+1} · ${arcs[arcIndex(current)]}`;
  $('#mission-title').textContent=data[0];$('#mission-description').textContent=`${data[2]} — ${data[3].slice(0,84)}${data[3].length>84?'…':''}`;
  $('#objectives').innerHTML=`<div class="objective ${objectivesDone.clue?'done':''}" id="obj-clue">Investigate the scene</div><div class="objective ${objectivesDone.trophy?'done':''}" id="obj-trophy">Find this chapter’s Riddler trophy</div><div class="objective" id="obj-exit">Reach the extraction point</div>`;
- $('#trophy-count').textContent=String(collected.size).padStart(2,'0');$('#progress-fill').style.width=`${completed.size/40*100}%`;
+ $('#trophy-count').textContent=String(collected.size).padStart(2,'0');$('#progress-fill').style.width=`${completed.size/chapters.length*100}%`;
  $('#map-player').style.left='47px';$('#map-player').style.top='45px';
  if(showCard){$('#card-arc').textContent=`ARC ${arcIndex(current)+1} · ${arcs[arcIndex(current)]}`;$('#card-number').textContent=String(current+1).padStart(2,'0');$('#card-title').textContent=data[0];$('#card-subtitle').textContent=data[2].toUpperCase();$('#chapter-card').classList.remove('hidden');}
  save();updateObjectives();
@@ -285,13 +334,13 @@ function doInteract(){if(!gameActive||dialogueBusy)return;if(!interactTarget){sh
  if(interactTarget==='clue'){
   if(objectivesDone.clue){showToast('You have already examined the evidence.');return;}objectivesDone.clue=true;updateObjectives();showToast('EVIDENCE LOGGED · '+chapters[current][2].split(' · ')[0].toUpperCase());const d=chapters[current];startDialogue([[d[4],d[5]],['BATCOMPUTER','The evidence points to a larger story. Keep looking.']]);
  }else if(interactTarget==='trophy'){
-  if(objectivesDone.trophy){showToast('This trophy has already been secured.');return;}objectivesDone.trophy=true;collected.add(current);if(trophy){missionGroup.remove(trophy);trophy=null;}updateObjectives();$('#trophy-count').textContent=String(collected.size).padStart(2,'0');showToast('RIDDLER TROPHY SECURED · '+String(collected.size).padStart(2,'0')+'/40');startDialogue([['RIDDLER','A little souvenir for the world’s greatest detective. How thoughtful of me.']]);save();
+  if(objectivesDone.trophy){showToast('This trophy has already been secured.');return;}objectivesDone.trophy=true;collected.add(current);if(trophy){missionGroup.remove(trophy);trophy=null;}updateObjectives();$('#trophy-count').textContent=String(collected.size).padStart(2,'0');showToast('RIDDLER TROPHY SECURED · '+String(collected.size).padStart(2,'0')+'/'+chapters.length);startDialogue([['RIDDLER','A little souvenir for the world’s greatest detective. How thoughtful of me.']]);save();
  }else if(interactTarget==='exit'){
   if(!objectivesDone.clue||!objectivesDone.trophy){showToast('Investigate the scene and secure the Riddler trophy first.');return;}completeChapter();
  }
 }
-function completeChapter(){completed.add(current);save();$('#complete-title').textContent=current===39?'The Legend of Batman':(current===4?'A Promise Kept':'The Story Continues');$('#complete-copy').textContent=current===39?'Gotham has a guardian. But every ending is another beginning.':'Evidence secured. Another piece of Gotham’s story falls into place.';$('#complete-stats').textContent=`CHAPTER ${String(current+1).padStart(2,'0')} OF 40  ·  ${collected.size} / 40 RIDDLER TROPHIES`;$('#next-button').innerHTML=current===39?'PLAY AGAIN <span>↻</span>':'NEXT CHAPTER <span>→</span>';$('#chapter-complete').classList.remove('hidden');gameActive=false;}
-function nextChapter(){if(current===39){current=0;completed.clear();collected.clear();save();}else current++;enterChapter(current);}
+function completeChapter(){completed.add(current);save();const isFinalChapter=current===chapters.length-1;$('#complete-title').textContent=isFinalChapter?'The Legend of Batman':(current===4?'A Promise Kept':'The Story Continues');$('#complete-copy').textContent=isFinalChapter?'Gotham has a guardian. But every ending is another beginning.':'Evidence secured. Another piece of Gotham’s story falls into place.';$('#complete-stats').textContent=`CHAPTER ${String(current+1).padStart(2,'0')} OF ${chapters.length}  ·  ${collected.size} / ${chapters.length} RIDDLER TROPHIES`;$('#next-button').innerHTML=isFinalChapter?'PLAY AGAIN <span>↻</span>':'NEXT CHAPTER <span>→</span>';$('#chapter-complete').classList.remove('hidden');gameActive=false;}
+function nextChapter(){if(current===chapters.length-1){current=0;completed.clear();collected.clear();save();}else current++;enterChapter(current);}
 function beginPlay(){if($('#chapter-card').classList.contains('hidden'))return;$('#chapter-card').classList.add('hidden');gameActive=true;const d=chapters[current];const introLines=current===0?[
  ['Martha Wayne','We’re nearly at the theatre, Bruce. Don’t drop your ice cream.'],
  ['BATCOMPUTER','CHAPTER 01 // A NIGHT AT THE MOVIES\nLOCATION: PARK ROW · MONARCH THEATRE\nSTATUS: ARRIVAL IN PROGRESS'],
