@@ -222,6 +222,24 @@ function buildPedestrians(parent){
   pedestrians.push({group,legs,arms,baseX:px,speed:.42+.08*(i%3),phase:i*.9});
  });
 }
+function showBlackThen(cb,hold=520){
+ const fade=$('#screen-fade');
+ if(!fade){cb();return;}
+ fade.classList.add('active');
+ setTimeout(()=>{
+   cb();
+   setTimeout(()=>fade.classList.remove('active'),hold);
+ },480);
+}
+function enterChapter(n){
+ showBlackThen(()=>{
+   $('#chapter-complete').classList.add('hidden');
+   $('#chapter-menu').classList.add('hidden');
+   $('#intro').classList.add('hidden');
+   prepareChapter(n,true);
+   gameActive=false;
+ });
+}
 function prepareChapter(n,showCard=true){
  current=Math.max(0,Math.min(39,n));const data=chapters[current];objectivesDone={clue:false,trophy:collected.has(current)};
  if(missionGroup.parent)missionGroup.parent.remove(missionGroup);clearGroup(missionGroup);scene.add(missionGroup);parkedCars=[];pedestrians=[];
@@ -267,7 +285,7 @@ function doInteract(){if(!gameActive||dialogueBusy)return;if(!interactTarget){sh
  }
 }
 function completeChapter(){completed.add(current);save();$('#complete-title').textContent=current===39?'The Legend of Batman':(current===4?'A Promise Kept':'The Story Continues');$('#complete-copy').textContent=current===39?'Gotham has a guardian. But every ending is another beginning.':'Evidence secured. Another piece of Gotham’s story falls into place.';$('#complete-stats').textContent=`CHAPTER ${String(current+1).padStart(2,'0')} OF 40  ·  ${collected.size} / 40 RIDDLER TROPHIES`;$('#next-button').innerHTML=current===39?'PLAY AGAIN <span>↻</span>':'NEXT CHAPTER <span>→</span>';$('#chapter-complete').classList.remove('hidden');gameActive=false;}
-function nextChapter(){if(current===39){current=0;completed.clear();collected.clear();save();}else current++;$('#chapter-complete').classList.add('hidden');prepareChapter(current,true);gameActive=false;}
+function nextChapter(){if(current===39){current=0;completed.clear();collected.clear();save();}else current++;enterChapter(current);}
 function beginPlay(){if($('#chapter-card').classList.contains('hidden'))return;$('#chapter-card').classList.add('hidden');gameActive=true;const d=chapters[current];const introLines=current===0?[
  ['Martha Wayne','We’re nearly at the theatre, Bruce. Don’t drop your ice cream.'],
  ['BATCOMPUTER','CHAPTER 01 // A NIGHT AT THE MOVIES\nLOCATION: PARK ROW · MONARCH THEATRE\nSTATUS: ARRIVAL IN PROGRESS'],
@@ -283,13 +301,13 @@ function bind(){
  canvas.addEventListener('pointercancel',()=>{draggingCamera=false;});
  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='e')doInteract();if(k==='q')scan();if(k===' '||k==='f')strike();if(k==='enter'){if(!$('#chapter-card').classList.contains('hidden'))beginPlay();else if(dialogueBusy)nextDialogue();}}setKey(k,true);});
  window.addEventListener('keyup',e=>setKey(e.key.toLowerCase(),false));
- $('#start-button').addEventListener('click',()=>{const startButton=$('#start-button');startButton.textContent='LOADING CHAPTER 01';startButton.disabled=true;$('#intro').classList.add('hidden');prepareChapter(current,true);if(current===0){$('#card-arc').textContent='ARC 1 · THE TRAGEDY';$('#card-number').textContent='01';$('#card-title').textContent='A Night at the Movies';$('#card-subtitle').textContent='PARK ROW · MONARCH THEATRE';}startButton.textContent='BEGIN THE STORY';startButton.disabled=false;});
+ $('#start-button').addEventListener('click',()=>{const startButton=$('#start-button');startButton.textContent='LOADING CHAPTER 01';startButton.disabled=true;enterChapter(current);if(current===0){setTimeout(()=>{if($('#chapter-card').classList.contains('hidden'))return;$('#card-arc').textContent='ARC 1 · THE TRAGEDY';$('#card-number').textContent='01';$('#card-title').textContent='A Night at the Movies';$('#card-subtitle').textContent='PARK ROW · MONARCH THEATRE';},520);}startButton.textContent='BEGIN THE STORY';startButton.disabled=false;});
  $('#dialogue-next').addEventListener('click',nextDialogue);$('#dialogue').addEventListener('click',e=>{if(e.target.id!=='dialogue-next')nextDialogue();});$('#chapter-card').addEventListener('click',beginPlay);
  $('#next-button').addEventListener('click',nextChapter);$('#menu-button').addEventListener('click',openMenu);$('#close-menu').addEventListener('click',()=>$('#chapter-menu').classList.add('hidden'));
  document.querySelectorAll('.mobile-controls [data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true)});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,e=>{e.preventDefault();setKey(k,false)});});
  document.querySelectorAll('.mobile-controls [data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const a=b.dataset.action;if(a==='scan')scan();if(a==='interact')doInteract();if(a==='strike')strike();}));
 }
-function openMenu(){const list=$('#chapter-list');list.innerHTML='';chapters.forEach((c,i)=>{const b=document.createElement('button');b.className='chapter-item'+(current===i?' active':'');b.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${c[0]}<small>${c[2].toUpperCase()}</small></span>`;b.addEventListener('click',()=>{$('#chapter-menu').classList.add('hidden');$('#intro').classList.add('hidden');$('#chapter-complete').classList.add('hidden');prepareChapter(i,true);gameActive=false;});list.appendChild(b);});$('#chapter-menu').classList.remove('hidden');}
+function openMenu(){const list=$('#chapter-list');list.innerHTML='';chapters.forEach((c,i)=>{const b=document.createElement('button');b.className='chapter-item'+(current===i?' active':'');b.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${c[0]}<small>${c[2].toUpperCase()}</small></span>`;b.addEventListener('click',()=>{enterChapter(i);});list.appendChild(b);});$('#chapter-menu').classList.remove('hidden');}
 function getNearest(){const p=player.position;let nearest=null,dist=2.25;for(const [id,obj] of [['clue',clue],['trophy',trophy],['exit',exitMarker]]){if(!obj||!obj.visible)continue;const d=p.distanceTo(obj.position);if(d<dist){dist=d;nearest=id;}}return nearest;}
 function animate(){requestAnimationFrame(animate);if(!scene||!renderer)return;const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
  if(gameActive&&!dialogueBusy){let strafe=0,forward=0;if(keys.w||keys.arrowup)forward+=1;if(keys.s||keys.arrowdown)forward-=1;if(keys.a||keys.arrowleft)strafe-=1;if(keys.d||keys.arrowright)strafe+=1;const len=Math.hypot(strafe,forward)||1;strafe/=len;forward/=len;
