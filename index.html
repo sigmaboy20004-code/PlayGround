@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>GOTHAM // Riddler Hunt</title>
+  <style>
+    :root{--lime:#d9ff36;--cyan:#79d8ff;--ink:#080c10}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#06090d;color:#edf5f7;font-family:Arial,Helvetica,sans-serif;touch-action:none}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;z-index:5}.corner{position:absolute;top:22px;left:24px;border-left:3px solid var(--lime);padding-left:14px;text-shadow:0 2px 8px #000}.eyebrow{font-size:10px;letter-spacing:4px;color:#9fb0b4}.brand{font-weight:900;font-size:19px;letter-spacing:2px;margin-top:4px}.brand b{color:var(--lime)}#objective{position:absolute;left:24px;bottom:30px;width:min(330px,calc(100vw - 48px));border:1px solid rgba(217,255,54,.38);background:rgba(5,10,13,.82);padding:12px 14px;backdrop-filter:blur(8px);clip-path:polygon(0 0,95% 0,100% 18px,100% 100%,0 100%)}#objective .label{color:var(--lime);font-size:9px;letter-spacing:3px}#objectiveText{font-size:13px;font-weight:800;margin-top:6px}#progress{height:3px;background:#263036;margin-top:10px}#progressFill{height:100%;width:0;background:var(--lime);box-shadow:0 0 12px var(--lime);transition:.25s}#timer{position:absolute;right:24px;top:20px;text-align:right}.time{font-size:24px;font-weight:900;letter-spacing:2px}#map{position:absolute;right:24px;top:58px;width:150px;height:150px;border:1px solid rgba(121,216,255,.35);border-radius:50%;background:radial-gradient(circle,rgba(20,43,50,.78),rgba(4,8,11,.9));overflow:hidden}#map canvas{width:100%;height:100%}#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#crosshair:before,#crosshair:after{content:"";position:absolute;background:rgba(217,255,54,.75)}#crosshair:before{width:18px;height:1px;top:8px}#crosshair:after{width:1px;height:18px;left:8px}#prompt{position:absolute;left:50%;bottom:115px;transform:translateX(-50%);padding:9px 14px;border:1px solid rgba(217,255,54,.5);background:rgba(3,8,10,.88);font-size:12px;letter-spacing:1px;opacity:0;transition:.15s;white-space:nowrap}#prompt.show{opacity:1}#prompt b{color:#080c10;background:var(--lime);padding:3px 6px;margin-right:7px}#toast{position:absolute;left:50%;top:20%;transform:translate(-50%,-10px);text-align:center;opacity:0;transition:.35s;text-shadow:0 3px 15px #000}#toast.show{opacity:1;transform:translate(-50%,0)}#toast .kicker{color:var(--lime);font-size:9px;letter-spacing:5px}#toast .big{font-size:25px;font-weight:900;margin-top:7px}#start{position:absolute;inset:0;z-index:20;background:radial-gradient(circle at 65% 30%,rgba(39,73,77,.45),transparent 28%),linear-gradient(135deg,rgba(4,8,12,.97),rgba(10,17,20,.94));display:flex;align-items:center;padding:8vw}.startPanel{max-width:520px}.logoMark{width:66px;height:66px;border:1px solid var(--lime);transform:rotate(45deg);display:grid;place-items:center;margin-bottom:28px}.logoMark span{transform:rotate(-45deg);font-size:29px;font-weight:900;color:var(--lime)}h1{font-size:clamp(42px,7vw,78px);line-height:.88;margin:0 0 18px;letter-spacing:-3px}h1 i{color:var(--lime);font-style:normal}p{color:#aebdc0;line-height:1.6;max-width:470px}.startPanel button{pointer-events:auto;margin-top:20px;border:0;background:var(--lime);color:#080c10;font-weight:900;letter-spacing:2px;padding:15px 22px;clip-path:polygon(0 0,92% 0,100% 28%,100% 100%,0 100%);cursor:pointer}.controls{margin-top:24px;font-size:10px;letter-spacing:1px;color:#7f9296}.controls b{color:#fff}#touch{display:none}.stick{position:absolute;bottom:28px;width:120px;height:120px;border:1px solid rgba(217,255,54,.28);border-radius:50%;background:rgba(10,18,20,.28);pointer-events:auto}.stick .knob{position:absolute;width:46px;height:46px;left:37px;top:37px;border-radius:50%;background:rgba(217,255,54,.28);border:1px solid rgba(217,255,54,.6)}#stickL{left:20px}#lookZone{position:absolute;right:0;bottom:0;width:55%;height:75%;pointer-events:auto}#touchCollect{position:absolute;right:24px;bottom:38px;width:78px;height:78px;border-radius:50%;border:1px solid var(--lime);background:rgba(217,255,54,.12);color:var(--lime);display:none;place-items:center;font-weight:900;pointer-events:auto}@media(max-width:800px){.corner{top:12px;left:14px}.brand{font-size:13px}#timer{right:14px;top:12px}.time{font-size:17px}#map{right:12px;top:43px;width:108px;height:108px}#objective{left:12px;bottom:14px;width:220px;padding:8px 10px}#objectiveText{font-size:10px}.controls{display:none}#touch{display:block}#start{padding:32px}.logoMark{width:50px;height:50px;margin-bottom:20px}h1{font-size:48px}p{font-size:13px}.eyebrow{font-size:8px}#prompt{bottom:145px;font-size:10px}#toast .big{font-size:18px}}
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="corner"><div class="eyebrow">WAYNE SECURITY // 04:17</div><div class="brand"><b>GOTHAM</b> NIGHTWATCH</div></div>
+    <div id="timer"><div class="eyebrow">CASE CLOCK</div><div class="time" id="time">32:00</div></div>
+    <div id="map"><canvas id="mapCanvas" width="300" height="300"></canvas></div>
+    <div id="crosshair"></div>
+    <div id="objective"><div class="label">PRIMARY OBJECTIVE</div><div id="objectiveText">RECOVER 5 RIDDLER TROPHIES</div><div id="progress"><div id="progressFill"></div></div></div>
+    <div id="prompt"><b>E</b> COLLECT TROPHY</div>
+    <div id="toast"><div class="kicker">ENIGMA DATA RESTORED</div><div class="big" id="toastText">Trophy collected</div></div>
+  </div>
+  <div id="start">
+    <div class="startPanel">
+      <div class="logoMark"><span>R?</span></div>
+      <div class="eyebrow">WAYNE ENTERPRISES / CRIME SCENE 7</div>
+      <h1>RIDDLER<br><i>HUNT</i></h1>
+      <p>Five trophies are scattered across the Gotham financial district. Follow the green marker signal. The hunt is timed—make every movement count.</p>
+      <button id="begin">ENTER GOTHAM</button>
+      <div class="controls"><b>WASD</b> MOVE &nbsp;&nbsp; <b>MOUSE</b> LOOK &nbsp;&nbsp; <b>SHIFT</b> SPRINT &nbsp;&nbsp; <b>E</b> COLLECT</div>
+    </div>
+  </div>
+  <div id="touch">
+    <div id="stickL" class="stick"><div class="knob"></div></div>
+    <div id="lookZone"></div>
+    <div id="touchCollect">E</div>
+  </div>
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0x081014);scene.fog=new THREE.FogExp2(0x081014,.009);
+    const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,500);camera.rotation.order='YXZ';
+    const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.72;document.body.prepend(renderer.domElement);
+
+    const hemi=new THREE.HemisphereLight(0x77aabb,0x111418,1.15);scene.add(hemi);
+    const moon=new THREE.DirectionalLight(0xb4d4df,2.1);moon.position.set(-90,140,-30);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);moon.shadow.camera.left=-150;moon.shadow.camera.right=150;moon.shadow.camera.top=150;moon.shadow.camera.bottom=-150;scene.add(moon);
+
+    const mat=(c,r=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+    const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mat(0x11161a,.92));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+    function box(x,y,z,w,h,d,c,ry=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y+h/2,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+
+    // wet streets and block grid
+    for(let i=-120;i<=120;i+=12){const r=new THREE.Mesh(new THREE.PlaneGeometry(260,.18),mat(0x263238,.25));r.rotation.x=-Math.PI/2;r.position.set(0,.012,i);scene.add(r);const r2=r.clone();r2.rotation.z=Math.PI/2;r2.position.set(i,.013,0);scene.add(r2)}
+    // buildings
+    const buildings=[];const palette=[0x151e22,0x1b2528,0x10171b,0x20292d];
+    for(let gx=-96;gx<=96;gx+=24)for(let gz=-96;gz<=96;gz+=24){if(Math.abs(gx)<18&&Math.abs(gz)<18)continue;if(Math.random()<.2)continue;const w=14+Math.random()*7,d=14+Math.random()*7,h=18+Math.random()*32;const b=box(gx+(Math.random()*4-2),0,gz+(Math.random()*4-2),w,h,d,palette[Math.floor(Math.random()*palette.length)],(Math.random()-.5)*.04);buildings.push({x:b.position.x,z:b.position.z,w,d});
+      const roof=box(b.position.x,h,b.position.z,w*.55,.8,d*.55,0x252f32);if(h>38)box(b.position.x,h+.8,b.position.z,2,4,2,0x303a3d);
+      for(let yy=5;yy<h-2;yy+=5)for(let xx=-w/2+3;xx<w/2-1;xx+=4){if(Math.random()<.55){const win=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.2,.12),new THREE.MeshBasicMaterial({color:Math.random()<.35?0xeacb83:0x1d5a66}));win.position.set(b.position.x+xx,yy,b.position.z+d/2+.02);scene.add(win)}}}
+    // central batcave-like landing, water, and street props
+    box(0,0,0,17,.5,17,0x171f22);box(0,.5,0,12,.18,12,0x0b292d);
+    const railMat=mat(0x29353a,.35);
+    for(let i=-8;i<=8;i+=2){const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,1.4,8),railMat);p.position.set(i,1.2,-8.5);scene.add(p)}
+    for(let i=-100;i<=100;i+=24){for(const z of[-12,12]){const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.15,.22,5,10),mat(0x29383b,.3));lamp.position.set(i,2.5,z);lamp.castShadow=true;scene.add(lamp);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8),new THREE.MeshBasicMaterial({color:0x91d5db}));bulb.position.set(i,5.05,z);scene.add(bulb);const l=new THREE.PointLight(0x91d5db,2.2,13);l.position.copy(bulb.position);scene.add(l)}}
+
+    // distant skyline silhouettes
+    for(let i=0;i<30;i++){const side=i%2?1:-1;const x=side*(115+Math.random()*30),z=-105+Math.random()*210,h=35+Math.random()*55;box(x,0,z,12+Math.random()*15,h,12+Math.random()*15,0x090f12)}
+
+    // trophies in a ring outside the central hub
+    const trophyPositions=[[-92,-82],[90,-68],[-76,88],[82,82],[118,8]];
+    const trophies=[];
+    for(let i=0;i<trophyPositions.length;i++){const [x,z]=trophyPositions[i];const group=new THREE.Group();const glow=new THREE.Mesh(new THREE.SphereGeometry(1.9,18,12),new THREE.MeshBasicMaterial({color:0xd9ff36,transparent:true,opacity:.12,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(glow);const body=new THREE.Mesh(new THREE.OctahedronGeometry(.75,0),new THREE.MeshStandardMaterial({color:0xd9ff36,emissive:0x8da900,emissiveIntensity:.8,metalness:.7,roughness:.22}));body.position.y=1.2;body.scale.set(.7,1.15,.7);body.castShadow=true;group.add(body);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.07,8,32),new THREE.MeshBasicMaterial({color:0xd9ff36}));ring.rotation.x=Math.PI/2;ring.position.y=.18;group.add(ring);group.position.set(x,0,z);scene.add(group);trophies.push({group,collected:false,index:i})}
+
+    // player
+    camera.position.set(0,1.75,10);const player={x:0,z:10,yaw:0,pitch:0};let keys={};let started=false;let collected=0;let seconds=32*60;let lastTime=performance.now();let nearest=null;
+    addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+    addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0022;player.pitch=Math.max(-1.35,Math.min(1.35,player.pitch))}});
+    renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>800)renderer.domElement.requestPointerLock()});
+
+    function collides(x,z){if(Math.abs(x)>122||Math.abs(z)>122)return true;for(const b of buildings){if(Math.abs(x-b.x)<b.w/2+.55&&Math.abs(z-b.z)<b.d/2+.55)return true}return false}
+    function collect(){if(!nearest||nearest.collected)return;nearest.collected=true;nearest.group.visible=false;collected++;document.getElementById('progressFill').style.width=(collected/5*100)+'%';document.getElementById('toastText').textContent=collected===5?'All enigmas recovered':'Trophy '+collected+' of 5 collected';const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);if(collected===5){document.getElementBy('objectiveText');document.getElementById('objectiveText').textContent='CASE CLOSED — ALL TROPHIES RECOVERED'} }
+    addEventListener('keydown',e=>{if(e.code==='KeyE')collect()});
+
+    // mobile controls
+    let moveTouch={x:0,y:0},lookTouch=null,lastLX=0,lastLY=0;
+    const stick=document.getElementById('stickL'),knob=stick.querySelector('.knob');
+    stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId)});stick.addEventListener('pointermove',e=>{if(!stick.hasPointerCapture(e.pointerId))return;const r=stick.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);const len=Math.hypot(x,y);if(len>38){x*=38/len;y*=38/len}knob.style.transform=`translate(${x}px,${y}px)`;moveTouch.x=x/38;moveTouch.y=y/38});stick.addEventListener('pointerup',()=>{moveTouch={x:0,y:0};knob.style.transform=''});
+    const look=document.getElementById('lookZone');look.addEventListener('pointerdown',e=>{lookTouch=e.pointerId;lastLX=e.clientX;lastLY=e.clientY});look.addEventListener('pointermove',e=>{if(e.pointerId!==lookTouch)return;player.yaw-=((e.clientX-lastLX)*.005);player.pitch-=((e.clientY-lastLY)*.005);player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch));lastLX=e.clientX;lastLY=e.clientY});look.addEventListener('pointerup',()=>lookTouch=null);
+    document.getElementById('touchCollect').addEventListener('pointerdown',collect);
+
+    document.getElementById('begin').addEventListener('click',()=>{document.getElementById('start').style.display='none';started=true;if(innerWidth<=800)document.getElementById('touchCollect').style.display='grid';else renderer.domElement.requestPointerLock()});
+
+    const mapCanvas=document.getElementById('mapCanvas'),mctx=mapCanvas.getContext('2d');
+    function drawMap(){mctx.clearRect(0,0,300,300);mctx.save();mctx.translate(150,150);mctx.strokeStyle='rgba(121,216,255,.12)';mctx.lineWidth=1;for(let r=40;r<150;r+=40){mctx.beginPath();mctx.arc(0,0,r,0,Math.PI*2);mctx.stroke()}for(let i=-120;i<121;i+=24){mctx.beginPath();mctx.moveTo(i*.95,-145);mctx.lineTo(i*.95,145);mctx.moveTo(-145,i*.95);mctx.lineTo(145,i*.95);mctx.stroke()}for(const t of trophies){if(t.collected)continue;mctx.fillStyle='#d9ff36';mctx.beginPath();mctx.arc(t.group.position.x*.95,t.group.position.z*.95,5,0,Math.PI*2);mctx.fill()}mctx.rotate(-player.yaw);mctx.fillStyle='#79d8ff';mctx.beginPath();mctx.moveTo(0,-10);mctx.lineTo(7,8);mctx.lineTo(0,5);mctx.lineTo(-7,8);mctx.closePath();mctx.fill();mctx.restore()}
+
+    function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;if(started){seconds-=dt;if(seconds<=0){seconds=0;document.getElementById('objectiveText').textContent='CASE FAILED — HUNT TIME EXPIRED'}const mm=Math.floor(seconds/60),ss=Math.floor(seconds%60);document.getElementById('time').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')
+      let fx=0,fz=0;if(keys.KeyW){fx+=-Math.sin(player.yaw);fz+=-Math.cos(player.yaw)}if(keys.KeyS){fx+=Math.sin(player.yaw);fz+=Math.cos(player.yaw)}if(keys.KeyA){fx+=-Math.cos(player.yaw);fz+=Math.sin(player.yaw)}if(keys.KeyD){fx+=Math.cos(player.yaw);fz+=-Math.sin(player.yaw)}fx+=moveTouch.x*fz*0+moveTouch.x;if(moveTouch.y){} // touch forward vector below
+      if(moveTouch.y||moveTouch.x){const tx=-moveTouch.x*Math.cos(player.yaw)-moveTouch.y*Math.sin(player.yaw);const tz=-moveTouch.x*Math.sin(player.yaw)+moveTouch.y*Math.cos(player.yaw);fx+=tx-moveTouch.x;fz+=tz}
+      // rewrite touch cleanly
+      if(moveTouch.y){fx+=-Math.sin(player.yaw)*(-moveTouch.y);fz+=-Math.cos(player.yaw)*(-moveTouch.y)}if(moveTouch.x){fx+=Math.cos(player.yaw)*moveTouch.x;fz+=-Math.sin(player.yaw)*moveTouch.x}
+      const len=Math.hypot(fx,fz);if(len>.1){fx/=len;fz/=len;const speed=keys.ShiftLeft?15:8.5;const nx=camera.position.x+fx*speed*dt,nz=camera.position.z+fz*speed*dt;if(!collides(nx,camera.position.z))camera.position.x=nx;if(!collides(camera.position.x,nz))camera.position.z=nz}player.yaw=Math.atan2(-Math.sin(player.yaw),-Math.cos(player.yaw))+0;camera.rotation.set(player.pitch,player.yaw,0)
+      nearest=null;let nd=5.5;for(const t of trophies){if(t.collected)continue;t.group.rotation.y+=dt*.8;const d=camera.position.distanceTo(t.group.position.clone().add(new THREE.Vector3(0,1.2,0)));if(d<nd){nd=d;nearest=t}}document.getElementById('prompt').classList.toggle('show',!!nearest)
+    }drawMap();renderer.render(scene,camera)}requestAnimationFrame(animate);
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)})
+  </script>
+</body>
+</html>
